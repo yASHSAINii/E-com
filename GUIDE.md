@@ -23,7 +23,7 @@ An online shop with a storefront, an admin panel, an API and a PostgreSQL databa
 
 ## 1. Start it again
 
-The project folder on this computer: `D:\Creative\PD\Resources\Web\ecommerce\ecommerce`
+First time on this computer? Do [section 14](#14-setting-it-up-on-another-computer) first.
 
 ### The quick way
 
@@ -31,30 +31,31 @@ Double-click **`start-all.bat`** in the project folder. It opens four windows an
 
 ### With commands
 
-Open four **Command Prompt** windows (Start, type `cmd`). Run one command in each and leave them all open.
+Open four **Command Prompt** windows (Start, type `cmd`). Go to the project folder in each (`cd /d` and its path), then run one
+command in each and leave them all open.
 
 **Window 1: server.** Ready when it says `API on http://localhost:4000/api/v1`
 
 ```
-cd /d D:\Creative\PD\Resources\Web\ecommerce\ecommerce\server && npm run dev
+cd server && npm run dev
 ```
 
 **Window 2: worker.** Ready when it says `Worker started`. Sign-in codes and emails appear here.
 
 ```
-cd /d D:\Creative\PD\Resources\Web\ecommerce\ecommerce\server && npm run worker
+cd server && npm run worker
 ```
 
 **Window 3: shop**
 
 ```
-cd /d D:\Creative\PD\Resources\Web\ecommerce\ecommerce\client && npm run dev
+cd client && npm run dev
 ```
 
 **Window 4: admin panel**
 
 ```
-cd /d D:\Creative\PD\Resources\Web\ecommerce\ecommerce\admin && npm run dev
+cd admin && npm run dev
 ```
 
 ### Addresses
@@ -215,7 +216,8 @@ PostgreSQL normally starts together with Windows. If it does not: Start, type `s
 
 ```
 ecommerce/
-|-- README.md                 this file
+|-- README.md                 the short version: setup and start
+|-- GUIDE.md                  this file
 |-- start-all.bat             starts everything
 |
 |-- database/                 SQL files, used once during setup

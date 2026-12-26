@@ -1,7 +1,7 @@
 @echo off
 rem Starts the server, the worker, the shop and the admin panel, each in its own window.
 if not exist "%~dp0server\.env" (
-  echo server\.env is missing. See README.md, section 9.
+  echo server\.env is missing. See GUIDE.md, sections 9 and 14.
   pause
   exit /b 1
 )

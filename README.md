@@ -40,4 +40,5 @@ Start both, in two terminals: `npm run dev` and `npm run worker`
 In `client` and in `admin`, each in its own terminal: `npm install`, then `npm run dev`
 
 Codes for signing up and signing in appear in the worker's terminal until Amazon SES is set up.
-Each folder has its own README with the details. `server/db` holds the same SQL in parts; the server's tests use it.
+On Windows, `start-all.bat` starts all four programs at once.
+[GUIDE.md](GUIDE.md) explains how everything works, the settings, backups and common problems. Each folder has its own README with the details. The first two files in `database` load the SQL in `server/db`, so keep both folders.
