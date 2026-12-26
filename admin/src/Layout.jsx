@@ -1,0 +1,48 @@
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { api, useCan, useGet, useMe, useSend } from './api.js';
+import { ErrorBox } from './ui.jsx';
+
+// [title, address, roles besides admin]; the same roles as in the API
+const ALL = ['support', 'finance', 'content'], CARE = ['support', 'finance'], FIN = ['finance'];
+export const MENU = {
+  Sales: [['Orders', '/orders', CARE], ['Returns', '/returns', CARE], ['Discount codes', '/discount-codes', ALL], ['Gift cards', '/gift-cards', CARE]],
+  Catalogue: [['Products', '/products', ALL], ['Categories', '/categories', ALL], ['Reviews', '/reviews', ['support', 'content']]],
+  Stock: [['Purchase orders', '/purchase-orders', FIN], ['Suppliers', '/suppliers', FIN], ['Supplier payments', '/supplier-payments', FIN]],
+  People: [['Tickets', '/tickets', ['support']], ['Users and staff', '/users', CARE], ['WhatsApp log', '/whatsapp-messages', ['support']]],
+  Money: [['Reports', '/reports', ALL], ['Expenses', '/expenses', FIN], ['Expense categories', '/expense-categories', FIN], ['Tax payments', '/tax-remittances', FIN],
+    ['Journal entry', '/journal', FIN], ['Accounts', '/accounts', FIN], ['Accounting periods', '/accounting-periods', FIN]],
+  Settings: [['Company', '/company', ALL], ['Shipping methods', '/shipping-methods', ALL], ['Shipping rates', '/shipping-rates', ALL], ['Tax rates', '/tax-rates', CARE],
+    ['Currency rates', '/currency-rates', CARE], ['Payment providers', '/payment-providers', CARE], ['Email templates', '/templates', ['support', 'content']], ['Audit log', '/audit-log', []]],
+};
+
+export function Layout() {
+  const me = useMe(), can = useCan(), location = useLocation();
+  const news = useGet(me.data && '/notifications?limit=50', { refetchInterval: 60_000 });
+  const logout = useSend(() => api.post('/auth/logout'));
+  if (me.data === null) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (!me.data) return me.error ? <main><ErrorBox error={me.error} /></main> : <main><p>Loading…</p></main>;
+  const unread = news.data?.items.filter((n) => !n.read_at).length ?? 0;
+  return (
+    <div className="shell">
+      <aside className="no-print">
+        <Link to="/" className="brand">Shop admin</Link>
+        <nav aria-label="Main">{Object.entries(MENU).map(([group, links]) => {
+          const mine = links.filter(([, , roles]) => can(...roles));
+          return mine.length > 0 && (
+            <details key={group} open={mine.some(([, to]) => location.pathname.startsWith(to)) || ['Sales', 'Catalogue', 'People'].includes(group)}>
+              <summary>{group}</summary>{mine.map(([title, to]) => <NavLink key={to} to={to}>{title}</NavLink>)}
+            </details>
+          );
+        })}</nav>
+      </aside>
+      <div>
+        <header className="no-print">
+          <Link to="/notifications">Notifications{unread > 0 && ` (${unread})`}</Link>
+          <Link to="/security">{me.data.first_name} ({me.data.role})</Link>
+          <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
+        </header>
+        <main key={location.pathname}><Outlet /></main>
+      </div>
+    </div>
+  );
+}
