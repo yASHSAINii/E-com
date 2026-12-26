@@ -470,6 +470,37 @@ test('signed-in devices: see them, sign one or all others out', async () => {
   fails(await browser()('GET', '/auth/sessions'), 401);
 });
 
+test('emails when an order is shipped, delivered and refunded, once each', async () => {
+  const { queueOrderUpdates } = await import('../src/services/email.js');
+  const about = async (no) => { await queueOrderUpdates(); return (await inbox()).filter((m) => m.subject.includes(no)); };
+  const order = ok(await checkout(asha, { variant: 1 }), 201), no = order.order_no;
+  await about(no); // earlier tests
+  const id = ok(await asha('POST', `/orders/${order.id}/cashfree`)).cashfree_order_id;
+  cfPay(id);
+  assert.equal(await hook(id), 200);
+  ok(await support('POST', `/admin/orders/${order.id}/status`, { status: 'processing' }));
+  const parcel = ok(await support('POST', `/admin/orders/${order.id}/shipments`, { courier: 'BlueDart', tracking_no: 'MAIL-1' }), 201).shipments[0];
+  assert.deepEqual(await about(no), []); // still being packed
+  ok(await support('PATCH', `/admin/shipments/${parcel.id}`, { shipped_at: new Date(Date.now() - 1000).toISOString() }));
+  const [shipped, ...more] = await about(no);
+  assert.equal(more.length, 0);
+  assert.equal(shipped.to, asha.email);
+  for (const s of ['on its way', 'BlueDart', 'MAIL-1', `http://shop.test/orders/${order.id}`]) assert.ok(shipped.text.includes(s), s);
+  assert.deepEqual(await about(no), []); // only once
+  ok(await support('PATCH', `/admin/shipments/${parcel.id}`, { delivered_at: new Date().toISOString() }));
+  assert.deepEqual((await about(no)).map((m) => m.subject), [`Your order ${no} was delivered`]);
+  const payment = ok(await finance('GET', `/admin/orders/${order.id}`)).payments[0];
+  cf.refundMode = 'SUCCESS';
+  ok(await finance('POST', '/admin/refunds', { payment_id: payment.id, amount: '100.00', reason: 'scratch' }), 201);
+  const [refund] = await about(no);
+  assert.ok(refund.text.includes('INR 100.00') && refund.text.includes('working days'));
+  assert.ok(![shipped, refund].some((m) => m.text.includes('{{')));
+  // What happened before the update is not mailed
+  await owner.query("DELETE FROM email_keys WHERE dedup_key LIKE 'order_delivered:%'");
+  await owner.query("UPDATE schema_migrations SET applied_at = now() WHERE version = '0004_order_emails'");
+  assert.deepEqual(await about(no), []);
+});
+
 test('purchase order: receive goods', async () => {
   const s = ok(await finance('POST', '/admin/suppliers', { name: 'Mill' }), 201);
   const po = ok(await finance('POST', '/admin/purchase-orders', { supplier_id: s.id, currency: 'INR', items: [{ variant_id: shirt.variants[0].id, qty: 5, unit_cost: '300' }] }), 201);

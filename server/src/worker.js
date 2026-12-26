@@ -2,7 +2,7 @@
 // and unpaid orders keep their stock. Start as many as you like; the jobs do not get in each other's way.
 import { checkLogins, closePools, pools } from './db.js';
 import { checkExpiringOrders, checkPendingRefunds, closeUnusedPayments } from './services/cashfree.js';
-import { queueOrderConfirmations, sendDueEmails } from './services/email.js';
+import { queueOrderConfirmations, queueOrderUpdates, sendDueEmails } from './services/email.js';
 import { forgetOldJobs, recordRun } from './services/jobs.js';
 import { purgeWhatsApp, queueWhatsAppUpdates, sendDueWhatsApp } from './services/whatsapp.js';
 
@@ -17,6 +17,7 @@ const jobs = [
   // Not in a transaction: the procedure commits after every order
   { name: 'expired orders', every: MINUTE, run: () => pools.service.query('CALL cancel_expired_orders(500)') },
   { name: 'order confirmations', every: MINUTE, run: queueOrderConfirmations },
+  { name: 'order updates', every: MINUTE, run: queueOrderUpdates },
   { name: 'purge', every: DAY, run: () => pools.service.query('SELECT purge_old_data()') },
   { name: 'purge whatsapp', every: DAY, run: purgeWhatsApp },
   { name: 'refresh reports', every: DAY, run: () => pools.service.query('SELECT refresh_reports()') },
