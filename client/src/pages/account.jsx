@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useParams, useSearchParams } from 'react-router';
 import { fileUrl, ticketFileUrl } from '../api/client.js';
-import { useAddresses, useChangePassword, useCreateTicket, useDeleteAddress, useDeleteReview, useMe, useMyReviews, useNotifications, useReadNotification, useReplyTicket,
-  useSetWishlist, useTicket, useTickets, useUpdateMe, useUploadReviewFile, useUploadTicketFile, useWishlist } from '../api/hooks.js';
+import { useAddresses, useChangePassword, useCreateTicket, useDeleteAddress, useDeleteReview, useDevices, useMe, useMyReviews, useNotifications, useReadNotification, useReplyTicket,
+  useSetWishlist, useSignOutDevice, useSignOutOthers, useTicket, useTickets, useUpdateMe, useUploadReviewFile, useUploadTicketFile, useWishlist } from '../api/hooks.js';
 import { AddressForm, AddressText } from '../components/AddressForm.jsx';
-import { Badge, DateText, ErrorBox, Field, FileButton, Form, Loaded, Money, Pager } from '../components/ui.jsx';
+import { Badge, DateText, deviceName, ErrorBox, Field, FileButton, Form, Loaded, Money, Pager } from '../components/ui.jsx';
 
 const IMAGES = 'image/jpeg,image/png,image/webp';
 
@@ -37,6 +37,29 @@ export function Profile() {
         <Field label="New password (at least 10 characters)" name="new_password" type="password" required minLength={10} maxLength={128} autoComplete="new-password" />
       </Form>
       <p role="status">{password.data?.message}</p>
+      <Devices />
+    </>
+  );
+}
+
+function Devices() {
+  const end = useSignOutDevice(), others = useSignOutOthers(), busy = end.isPending || others.isPending;
+  return (
+    <>
+      <h2>Where you are signed in</h2>
+      <Loaded query={useDevices()}>{(list) => (
+        <>
+          {list.map((s) => (
+            <div key={s.id} className="row box">
+              <span className="grow">{deviceName(s.user_agent ?? '')} <small>{s.ip_address}, since <DateText value={s.created_at} /></small></span>
+              {s.current ? <Badge>this device</Badge> : <button disabled={busy} onClick={() => end.mutate(s.id)}>Sign out</button>}
+            </div>
+          ))}
+          {list.length > 1 && <button disabled={busy} onClick={() => window.confirm('Sign out everywhere else?') && others.mutate()}>Sign out all other devices</button>}
+        </>
+      )}</Loaded>
+      <ErrorBox error={end.error ?? others.error} />
+      <p>Is one of them not yours? Sign it out and change your password.</p>
     </>
   );
 }

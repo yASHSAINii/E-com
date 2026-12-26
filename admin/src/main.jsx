@@ -11,6 +11,7 @@ import { AuditLog, Company, GiftCards, Journal, Report, Reports } from './pages/
 import { Invoice, Order, Orders, Return, Returns } from './pages/orders.jsx';
 import { Reviews, Ticket, Tickets, User, Users, WhatsApp } from './pages/people.jsx';
 import { NewProduct, NewPurchaseOrder, Product, Products, PurchaseOrder, PurchaseOrders } from './pages/products.jsx';
+import { EmailLog, ErrorLog, System } from './pages/system.jsx';
 import './styles.css';
 
 function Crashed() {
@@ -21,7 +22,7 @@ const pages = {
   orders: <Orders />, 'orders/:id': <Order />, 'orders/:id/invoice': <Invoice />, returns: <Returns />, 'returns/:id': <Return />, 'gift-cards': <GiftCards />,
   products: <Products />, 'products/new': <NewProduct />, 'products/:id': <Product />, 'purchase-orders': <PurchaseOrders />, 'purchase-orders/new': <NewPurchaseOrder />, 'purchase-orders/:id': <PurchaseOrder />,
   reviews: <Reviews />, tickets: <Tickets />, 'tickets/:id': <Ticket />, users: <Users />, 'users/:id': <User />, 'whatsapp-messages': <WhatsApp />,
-  reports: <Reports />, 'reports/:name': <Report />, journal: <Journal />, company: <Company />, 'audit-log': <AuditLog />, security: <Security />, notifications: <Notifications />,
+  reports: <Reports />, 'reports/:name': <Report />, journal: <Journal />, company: <Company />, 'audit-log': <AuditLog />, security: <Security />, system: <System />, 'error-logs': <ErrorLog />, 'email-logs': <EmailLog />, notifications: <Notifications />,
   '*': <p>This page does not exist.</p>,
 };
 const router = createBrowserRouter([

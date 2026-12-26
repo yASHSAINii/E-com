@@ -44,7 +44,11 @@ export const useLogin = () => useSessionChange((b) => api.post('/auth/login', b)
 export const useLogout = () => useSessionChange(() => api.post('/auth/logout'));
 export const useForgotPassword = () => useMutation({ mutationFn: (email) => api.post('/auth/forgot-password', { email }) });
 export const useResetPassword = () => useMutation({ mutationFn: (b) => api.post('/auth/reset-password', b) });
-export const useChangePassword = () => useMutation({ mutationFn: (b) => api.post('/auth/change-password', b) });
+export const useChangePassword = () => useAction((b) => api.post('/auth/change-password', b), { refresh: [['devices']] });
+/** Where this customer is signed in: [{ id, current, ip_address, user_agent, created_at }] */
+export const useDevices = () => useQuery({ queryKey: ['devices'], queryFn: () => api.get('/auth/sessions'), select: (d) => d.items, staleTime: 0 });
+export const useSignOutDevice = () => useAction((id) => api.delete(`/auth/sessions/${id}`), { refresh: [['devices']] });
+export const useSignOutOthers = () => useAction(() => api.post('/auth/sessions/sign-out-others'), { refresh: [['devices']] });
 export const useUpdateMe = () => useAction((b) => api.patch('/me', b), { set: [['me']] });
 
 // ---- Catalogue ----

@@ -85,3 +85,11 @@ export function QtyInput({ value, onChange, disabled }) {
   return <input className="qty" type="number" min="1" max="999" aria-label="Quantity" disabled={disabled} value={text ?? value}
     onChange={(e) => setText(e.target.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
+
+/** "Chrome on Windows" from what a browser says about itself; good enough to recognise your own */
+export function deviceName(agent = '') {
+  const find = (list) => list.find(([, re]) => re.test(agent))?.[0];
+  const browser = find([['Edge', /Edg/], ['Opera', /OPR/], ['Firefox', /Firefox|FxiOS/], ['Chrome', /Chrome|CriOS/], ['Safari', /Safari/]]);
+  const system = find([['Android', /Android/], ['iPhone or iPad', /iPhone|iPad/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux/]]);
+  return [browser ?? 'Unknown browser', system].filter(Boolean).join(' on ');
+}

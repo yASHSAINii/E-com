@@ -21,11 +21,13 @@ export function Home() {
         <Todo title="Fraud checks" path="/orders?risk_status=review&limit=1" to="/orders?risk_status=review" roles={CARE} />
         <Todo title="Return requests" path="/returns?status=requested&limit=1" to="/returns?status=requested" roles={CARE} />
         <Todo title="Returns to refund" path="/reports/returns-to-refund?limit=1000" to="/reports/returns-to-refund" roles={CARE} />
-        <Todo title="Cancelled orders to refund" path="/reports/refunds-owed?limit=1000" to="/reports/refunds-owed" roles={CARE} />
+        <Todo title="Cancelled or overpaid orders to refund" path="/reports/refunds-owed?limit=1000" to="/reports/refunds-owed" roles={CARE} />
         <Todo title="New tickets" path="/tickets?status=open&limit=1" to="/tickets?status=open" roles={['support']} />
         <Todo title="Late tickets" path="/reports/sla-breaches?limit=1000" to="/reports/sla-breaches" roles={['support']} />
         <Todo title="Reviews to check" path="/reviews?status=pending&limit=1" to="/reviews?status=pending" roles={['support', 'content']} />
         <Todo title="Products to reorder" path="/reports/reorder-alerts?limit=1000" to="/reports/reorder-alerts" roles={['support', 'finance', 'content']} />
+        <Todo title="Emails that failed" path="/email-logs?status=failed&limit=1" to="/email-logs?status=failed" roles={['support']} />
+        <Todo title="Server errors" path="/error-logs?resolved=false&limit=1" to="/error-logs?resolved=false" roles={[]} />
       </div>
       {can('finance') && <Loaded query={books}>{(d) => {
         const wrong = d.items.filter((r) => Number(r.difference) !== 0);

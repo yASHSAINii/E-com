@@ -70,6 +70,15 @@ for (const [kind, router] of [['customer', authRouter], ['staff', staffAuthRoute
     clearSessionCookie(res, kind);
     res.status(204).end();
   });
+  router.get('/sessions', requireAuth, async (req, res) => res.json({ items: await auth.listSessions(req) }));
+  router.delete('/sessions/:id', requireAuth, async (req, res) => {
+    await auth.endSession(req, parse(z.object({ id: z.string().regex(/^[0-9a-f]{16}$/) }), req.params).id);
+    res.status(204).end();
+  });
+  router.post('/sessions/sign-out-others', requireAuth, async (req, res) => {
+    await auth.endOtherSessions(req);
+    res.status(204).end();
+  });
   router.post('/change-password', requireAuth, guessing, async (req, res) => {
     const b = parse(z.object({ current_password: current, new_password: password }), req.body);
     setSessionCookie(res, kind, await auth.changePassword(req, kind, b.current_password, b.new_password));

@@ -78,8 +78,8 @@ export async function checkLogins() {
         `in ${group} only (not a superuser or the schema owner). See db/create-logins.sql.`);
     }
   }
-  const { rowCount } = await pools.service.query("SELECT 1 FROM schema_migrations WHERE version = '0002_cashfree_whatsapp'");
-  if (!rowCount) throw new Error('the database needs an update: run db/0002_cashfree_whatsapp.sql as the schema owner (see README.md)');
+  const { rowCount } = await pools.service.query("SELECT 1 FROM schema_migrations WHERE version = '0003_payments_and_monitoring'");
+  if (!rowCount) throw new Error('the database needs an update: make a backup, then run database/update-existing-database.sql as the schema owner (see GUIDE.md, section 14)');
 }
 
 export const closePools = () => Promise.all(Object.values(pools).map((p) => p.end()));
