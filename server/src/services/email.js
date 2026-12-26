@@ -35,6 +35,33 @@ export const queueOrderConfirmations = () => asService(async (db) => {
   return rows.length;
 });
 
+/** Shipped, delivered, refunded. Finds them by itself as well, and never looks back before the update that added these mails. */
+export const queueOrderUpdates = () => asService(async (db) => {
+  const { rows } = await db.query(
+    `SELECT e.template, e.template || ':' || e.source_id AS key, e.data, e.order_id, o.order_no, u.user_id, u.first_name, u.email
+     FROM (
+       SELECT 'order_shipped' AS template, s.id AS source_id, s.order_id, s.shipped_at AS at,
+              jsonb_build_object('courier', s.courier, 'tracking_no', COALESCE(s.tracking_no, '-')) AS data
+       FROM shipments s WHERE s.delivered_at IS NULL
+       UNION ALL
+       SELECT 'order_delivered', id, id, delivered_at, '{}' FROM orders
+       UNION ALL
+       SELECT 'refund_sent', r.id, p.order_id, r.updated_at, jsonb_build_object('amount', o.currency || ' ' || r.amount, 'refund_note',
+              CASE WHEN p.method = 'gift_card' THEN 'It is back on your gift card.' ELSE 'It can take a few working days to reach your account.' END)
+       FROM refunds r JOIN payments p ON p.id = r.payment_id JOIN orders o ON o.id = p.order_id WHERE r.status = 'succeeded'
+     ) e JOIN orders o ON o.id = e.order_id JOIN users u ON u.user_id = o.user_id
+     WHERE e.at BETWEEN now() - INTERVAL '7 days' AND now() AND u.anonymised_at IS NULL
+       AND e.at > (SELECT applied_at FROM schema_migrations WHERE version = '0004_order_emails')
+       AND NOT EXISTS (SELECT 1 FROM email_keys k WHERE k.dedup_key = e.template || ':' || e.source_id)`);
+  for (const e of rows) {
+    await queueEmail(db, {
+      template: e.template, to: e.email, userId: e.user_id, entityType: 'order', entityId: e.order_id, dedupKey: e.key,
+      data: { ...e.data, order_no: e.order_no, first_name: e.first_name, order_link: config.SHOP_URL ? `See your order: ${config.SHOP_URL}/orders/${e.order_id}` : '' },
+    });
+  }
+  return rows.length;
+});
+
 // Keys come from the environment or, on AWS, from the machine's IAM role
 const ses = config.SES_REGION ? new SESv2Client({ region: config.SES_REGION, ...(config.SES_ENDPOINT && { endpoint: config.SES_ENDPOINT }) }) : null;
 export async function deliver({ from, to, subject, text }) {

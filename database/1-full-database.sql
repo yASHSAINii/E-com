@@ -5,3 +5,4 @@
 \ir ../server/db/schema.sql
 \ir ../server/db/0002_cashfree_whatsapp.sql
 \ir ../server/db/0003_payments_and_monitoring.sql
+\ir ../server/db/0004_order_emails.sql

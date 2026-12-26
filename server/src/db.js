@@ -78,7 +78,7 @@ export async function checkLogins() {
         `in ${group} only (not a superuser or the schema owner). See db/create-logins.sql.`);
     }
   }
-  const { rowCount } = await pools.service.query("SELECT 1 FROM schema_migrations WHERE version = '0003_payments_and_monitoring'");
+  const { rowCount } = await pools.service.query("SELECT 1 FROM schema_migrations WHERE version = '0004_order_emails'");
   if (!rowCount) throw new Error('the database needs an update: make a backup, then run database/update-existing-database.sql as the schema owner (see GUIDE.md, section 14)');
 }
 
