@@ -224,7 +224,7 @@ ecommerce/
 |   |-- 1-full-database.sql       all tables, rules and reports
 |   |-- 2-create-logins.sql       the three logins of the server
 |   |-- 3-demo-products.sql       demo products, delivery fees, example GST
-|   `-- update-existing-database.sql   only for a database made from the original schema
+|   `-- update-existing-database.sql   after downloading a new version: adds what the database is missing
 |
 |-- server/                   the API and the worker
 |   |-- .env                      passwords and keys. PRIVATE, never share it
@@ -283,7 +283,7 @@ ecommerce/
 
 ## 6. The database
 
-The database is the heart of this project. It has 67 tables, and it does the important work itself, so a mistake in the server
+The database is the heart of this project. It has 69 tables, and it does the important work itself, so a mistake in the server
 cannot easily damage orders, stock or money.
 
 | Area | Holds |
@@ -446,6 +446,9 @@ On another computer, first create the database roles there with section 14 (file
 | `ECONNREFUSED` with port 5432 | PostgreSQL is not running, see section 1 |
 | `ECONNREFUSED` with port 4000, or "cannot be reached" | Window 1 is not running |
 | Port 5173, 5174 or 4000 is already in use | An older window is still open. Close it |
+| "The database needs an update" | See *Updating to a newer version* in section 14 |
+| "The worker is not running" in the admin panel | Start window 2. *Settings, Background jobs* shows what each job did last |
+| "Something went wrong" | *Settings, Errors* in the admin panel shows the details |
 | No code arrives | Is window 2 running? The code is printed there |
 | "This origin is not allowed" | `CORS_ORIGINS` must contain `http://localhost:5173,http://localhost:5174` |
 | "Too many attempts" | Wait 15 minutes, or restart window 1 |
@@ -489,5 +492,14 @@ Copy `server\.env.example` to `server\.env` and fill in the database name, the s
 npm run create-admin -- you@example.com First Last
 ```
 
-Database made from the original schema, without the Cashfree and WhatsApp addition? Then run only `update-existing-database.sql`
-instead of file 1.
+### Updating to a newer version
+
+Your data is kept. Stop all windows, make a backup (section 11), and copy the new files over the old ones, except `server\.env` and
+`server\uploads`. Then, in the project folder:
+
+```
+psql -U postgres -d shop -v ON_ERROR_STOP=1 -f database/update-existing-database.sql
+```
+
+It adds only what is missing, so it does no harm to run it twice. Run `npm install` again in `server`, `client` and `admin`, and start.
+Never run file 1 on a database that already holds your shop.

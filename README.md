@@ -22,7 +22,8 @@ psql -U postgres -d shop -v ON_ERROR_STOP=1 -f database/3-demo-products.sql
 
 The last line is optional: demo products, delivery fees and example GST rates.
 
-**You already loaded your original schema?** Then do not load file 1. Run this once instead, and file 2 if you have not yet:
+**You already have a shop database, and downloaded a newer version?** Then do not load file 1. Make a backup, stop the server and the
+worker, and run this instead. It keeps your data, adds only what is missing, and is safe to repeat:
 
 ```bash
 psql -U postgres -d your_db -v ON_ERROR_STOP=1 -f database/update-existing-database.sql

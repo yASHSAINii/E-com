@@ -66,27 +66,48 @@ const session = (cf) => {
   return { payment_session_id: cf.payment_session_id, cashfree_order_id: cf.order_id, mode: config.CASHFREE_MODE };
 };
 
-/** What the browser needs to open Cashfree Checkout for the rest of this order. */
-export async function startPayment(req, orderId) {
-  const { rows: [o] } = await asService((db) => db.query(`${PAYABLE} WHERE o.id = $1 AND o.user_id = $2`, [orderId, req.auth.userId]));
+async function payable(orderId, userId) {
+  const { rows: [o] } = await asService((db) => db.query(`${PAYABLE} WHERE o.id = $1 AND o.user_id = $2`, [orderId, userId]));
   if (!o) throw notFound('Order');
   if (o.status !== 'pending' || o.expires_at < new Date()) throw conflict('ORDER_NOT_PAYABLE', 'This order can no longer be paid');
   if (Number(o.due) <= 0) throw conflict('NOTHING_DUE', 'Nothing is left to pay on this order');
+  return o;
+}
+
+/** What the browser needs to open Cashfree Checkout for the rest of this order. */
+export async function startPayment(req, orderId) {
+  let o = await payable(orderId, req.auth.userId);
+  // Never two windows for different amounts: the customer could pay in both
+  const unused = await findUnused(orderId);
+  if (unused.length) {
+    for (const cf of unused) {
+      if (!(await closePayment(cf))) throw conflict('PAYMENT_IN_PROGRESS', 'An earlier payment for this order is still being processed. Please wait a moment and try again.');
+    }
+    o = await payable(orderId, req.auth.userId); // it may have been paid in there
+  }
   const phone = toWhatsAppNumber(o.phone);
   if (!phone) throw new ApiError(400, 'PHONE_NEEDED', 'Please add your mobile number to your profile first');
 
   const cfId = cfOrderId(o), path = `/orders/${enc(cfId)}`;
+  const remember = (db) => db.query('INSERT INTO cashfree_orders (id, order_id, amount) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING', [cfId, o.id, o.due]);
   const existing = await find(path);
-  if (existing) return session(existing);
+  if (existing) {
+    await asService(remember);
+    return session(existing);
+  }
 
   // Cashfree stops taking money 5 minutes before we give the stock back, so a late payment does not meet a
   // cancelled order. Somebody who starts late gets 20 minutes, but never more than 2 hours in all.
   const latest = +o.created_at + 120 * MINUTE;
   const until = Math.min(Math.max(+o.expires_at - 5 * MINUTE, Date.now() + 20 * MINUTE), latest);
   if (until < Date.now() + 16 * MINUTE) throw conflict('ORDER_NOT_PAYABLE', 'This order can no longer be paid, please order again');
-  const { rowCount } = await asService((db) => db.query(
-    "UPDATE orders SET expires_at = GREATEST(expires_at, $2) WHERE id = $1 AND status = 'pending' AND expires_at > now()",
-    [o.id, new Date(until + 5 * MINUTE)]));
+  const { rowCount } = await asService(async (db) => {
+    const r = await db.query(
+      "UPDATE orders SET expires_at = GREATEST(expires_at, $2) WHERE id = $1 AND status = 'pending' AND expires_at > now()",
+      [o.id, new Date(until + 5 * MINUTE)]);
+    if (r.rowCount) await remember(db); // before Cashfree makes it, so that none is ever forgotten
+    return r;
+  });
   if (!rowCount) throw conflict('ORDER_NOT_PAYABLE', 'This order can no longer be paid');
 
   const name = o.name.replace(/[^A-Za-z0-9 ]+/g, ' ').trim(); // Cashfree refuses special characters
@@ -133,6 +154,41 @@ async function syncPayments(cfId) {
     }
   });
   return true;
+}
+
+// ---- Windows that must not be paid in any more ----
+/** The order is no longer waiting for money, or for another amount. Cashfree closes them itself within 2 hours. */
+const findUnused = async (orderId = null) => (await asService((db) => db.query(
+  `SELECT c.id, c.created_at FROM cashfree_orders c JOIN (${PAYABLE}) o ON o.id = c.order_id
+   WHERE c.closed_at IS NULL AND c.created_at > now() - INTERVAL '1 day' AND ($1::int IS NULL OR c.order_id = $1)
+     AND (o.status <> 'pending' OR c.amount <> o.due::numeric)
+   ORDER BY c.created_at LIMIT 200`, [orderId]))).rows;
+
+/** Closes one and copies what was paid in it. False = Cashfree cannot close it yet; the worker tries again. */
+async function closePayment({ id, created_at: createdAt }) {
+  const path = `/orders/${enc(id)}`;
+  let cf = await find(path);
+  if (cf?.order_status === 'ACTIVE') {
+    cf = await call('PATCH', path, { order_status: 'TERMINATED' }).catch((err) => {
+      if (!err.definite) throw err;
+      return cf; // somebody is paying at this moment
+    });
+  }
+  await syncPayments(id);
+  // Unknown at Cashfree: never made, unless it is being made right now
+  const closed = cf ? ['PAID', 'EXPIRED', 'TERMINATED'].includes(cf.order_status) : createdAt < new Date(Date.now() - 10 * MINUTE);
+  if (closed) await asService((db) => db.query('UPDATE cashfree_orders SET closed_at = now() WHERE id = $1 AND closed_at IS NULL', [id]));
+  return closed || !cf;
+}
+/** After a gift card or a cancellation; the worker calls it for all orders. A failure is retried by the worker. */
+export async function closeUnusedPayments(orderId) {
+  if (cashfreeOn) await each(await findUnused(orderId), closePayment);
+}
+/** Before a gift card or a cancellation: maybe it was just paid and the webhook is late. Check the owner first. */
+export async function syncOrder(orderId) {
+  if (!cashfreeOn) return;
+  const { rows } = await asService((db) => db.query('SELECT id FROM cashfree_orders WHERE order_id = $1 AND closed_at IS NULL', [orderId]));
+  await each(rows, (r) => syncPayments(r.id));
 }
 
 /** The browser came back from Cashfree. */
@@ -206,7 +262,8 @@ export async function checkExpiringOrders() {
   if (!cashfreeOn) return;
   const { rows } = await asService((db) => db.query(
     `${PAYABLE} WHERE o.status = 'pending' AND o.expires_at BETWEEN now() AND now() + INTERVAL '3 minutes' LIMIT 200`));
-  await each(rows, (o) => syncPayments(cfOrderId(o)));
+  // Also the windows opened before a gift card changed the amount
+  await each(rows, async (o) => { await syncPayments(cfOrderId(o)); await syncOrder(o.id); });
 }
 export async function checkPendingRefunds() {
   if (!cashfreeOn) return;

@@ -367,6 +367,109 @@ test('discount codes and gift cards, together covering an order', async () => {
   assert.equal(ok(await finance('GET', '/admin/gift-cards')).items[0].balance, '1000.00');
 });
 
+test('an old payment window cannot be used after a gift card changed the amount', async () => {
+  const order = ok(await checkout(asha), 201);
+  const old = ok(await asha('POST', `/orders/${order.id}/cashfree`)).cashfree_order_id;
+  assert.equal(cf.orders[old].order_amount, 1230);
+  const card = ok(await finance('POST', '/admin/gift-cards', { amount: '1000', source: 'sold' }), 201);
+  fails(await ravi('POST', `/orders/${order.id}/gift-card`, { code: card.code }), 404);
+  fails(await asha('POST', `/orders/${order.id}/gift-card`, { code: 'WRONG' }), 422);
+  assert.equal(cf.orders[old].order_status, 'ACTIVE'); // a wrong code changes nothing
+  ok(await asha('POST', `/orders/${order.id}/gift-card`, { code: card.code }));
+  assert.equal(cf.orders[old].order_status, 'TERMINATED');
+  const now = ok(await asha('POST', `/orders/${order.id}/cashfree`)).cashfree_order_id;
+  assert.equal(cf.orders[now].order_amount, 230);
+  fails(await asha('POST', `/orders/${order.id}/cancel`), 409, 'NOT_CANCELLABLE'); // partly paid
+  cfPay(now);
+  assert.equal(ok(await asha('POST', `/orders/${order.id}/cashfree/verify`, { cashfree_order_id: now })).status, 'confirmed');
+});
+
+test('money paid in an old window is found without a webhook, and shown as owed back', async () => {
+  const { checkExpiringOrders, closeUnusedPayments } = await import('../src/services/cashfree.js');
+  const order = ok(await checkout(asha), 201);
+  const old = ok(await asha('POST', `/orders/${order.id}/cashfree`)).cashfree_order_id;
+  const card = ok(await finance('POST', '/admin/gift-cards', { amount: '1000', source: 'sold' }), 201);
+  cf.terminateMode = 'refuse'; // the customer is paying in the old window right now
+  ok(await asha('POST', `/orders/${order.id}/gift-card`, { code: card.code }));
+  fails(await asha('POST', `/orders/${order.id}/cashfree`), 409, 'PAYMENT_IN_PROGRESS');
+  cfPay(old);
+  cf.orders[old].order_status = 'PAID';
+  await owner.query("UPDATE orders SET expires_at = now() + INTERVAL '1 minute' WHERE id = $1", [order.id]);
+  await checkExpiringOrders();
+  assert.equal(ok(await asha('GET', `/orders/${order.id}`)).status, 'confirmed');
+  const owed = async () => ok(await finance('GET', '/admin/reports/refunds-owed')).items.find((x) => x.order_id === order.id)?.amount_owed;
+  assert.equal(await owed(), '1000.00');
+  const payment = ok(await finance('GET', `/admin/orders/${order.id}`)).payments.find((x) => x.provider === 'cashfree');
+  ok(await finance('POST', '/admin/refunds', { payment_id: payment.id, amount: '1000.00', reason: 'paid twice', override_reason: 'overpaid' }), 201);
+  assert.equal(await owed(), undefined);
+  cf.terminateMode = 'ok';
+  await closeUnusedPayments();
+  assert.equal((await owner.query('SELECT COUNT(*)::int AS n FROM cashfree_orders WHERE order_id = $1 AND closed_at IS NULL', [order.id])).rows[0].n, 0);
+});
+
+test('cancelling: a finished payment wins, otherwise its window is closed', async () => {
+  const { closeUnusedPayments } = await import('../src/services/cashfree.js');
+  const open = async () => { const o = ok(await checkout(asha), 201); return [o, ok(await asha('POST', `/orders/${o.id}/cashfree`)).cashfree_order_id]; };
+  const [paid, paidId] = await open();
+  cfPay(paidId);
+  fails(await asha('POST', `/orders/${paid.id}/cancel`), 409, 'NOT_CANCELLABLE');
+  assert.equal(ok(await asha('GET', `/orders/${paid.id}`)).status, 'confirmed');
+  const [mine, mineId] = await open();
+  ok(await asha('POST', `/orders/${mine.id}/cancel`));
+  assert.equal(cf.orders[mineId].order_status, 'TERMINATED');
+  const [theirs, theirsId] = await open();
+  const [, waiting] = await open();
+  ok(await support('POST', `/admin/orders/${theirs.id}/status`, { status: 'cancelled' }));
+  await closeUnusedPayments();
+  assert.equal(cf.orders[theirsId].order_status, 'TERMINATED');
+  assert.equal(cf.orders[waiting].order_status, 'ACTIVE'); // still being paid
+});
+
+test('monitoring: worker, errors and mails can be seen by the right people', async () => {
+  const { recordRun } = await import('../src/services/jobs.js');
+  assert.equal(ok(await admin('GET', '/admin/system')).worker_running, false);
+  await recordRun('emails', 5000);
+  await recordRun('purge', 86400_000, new Error('disk full'));
+  const s = ok(await admin('GET', '/admin/system'));
+  assert.equal(s.worker_running, true);
+  assert.deepEqual(s.jobs.map((j) => [j.name, j.failing, j.last_error]), [['purge', true, 'disk full'], ['emails', false, null]]);
+  await recordRun('purge', 86400_000);
+  assert.ok(ok(await admin('GET', '/admin/system')).jobs.every((j) => !j.failing));
+  await owner.query("UPDATE job_runs SET last_run_at = now() - INTERVAL '10 minutes'");
+  const c = ok(await content('GET', '/admin/system'));
+  assert.deepEqual(c, { worker_running: false });
+  fails(await asha('GET', '/admin/system'), 401);
+
+  await owner.query("INSERT INTO error_logs (message, stack_trace, endpoint) SELECT 'boom', 'at x', '/t' FROM generate_series(1, 3)");
+  const errors = ok(await admin('GET', '/admin/error-logs?resolved=false'));
+  assert.equal(errors.total, 3);
+  fails(await support('GET', '/admin/error-logs'), 403);
+  ok(await admin('POST', `/admin/error-logs/${errors.items[0].id}/resolve`), 204); // all with this message
+  assert.equal(ok(await admin('GET', '/admin/error-logs?resolved=false')).total, 0);
+  await owner.query("DELETE FROM error_logs WHERE message = 'boom'");
+
+  const mails = ok(await support('GET', '/admin/email-logs?status=sent'));
+  assert.ok(mails.total > 0 && !('payload' in mails.items[0]));
+  fails(await finance('GET', '/admin/email-logs'), 403);
+});
+
+test('signed-in devices: see them, sign one or all others out', async () => {
+  const b = await customer('devices'), second = browser(), third = browser();
+  for (const x of [second, third]) ok(await x('POST', '/auth/login', { email: b.email, password: 'customer-password' }, { 'user-agent': 'Phone' }));
+  const list = ok(await b('GET', '/auth/sessions')).items;
+  assert.equal(list.length, 3);
+  assert.equal(list.filter((x) => x.current).length, 1);
+  assert.ok(list[0].current && !JSON.stringify(list).includes('jti'));
+  fails(await ravi('DELETE', `/auth/sessions/${list[1].id}`), 404);
+  ok(await b('DELETE', `/auth/sessions/${list[1].id}`), 204);
+  assert.deepEqual((await Promise.all([b, second, third].map((x) => x('GET', '/me')))).map((r) => r.status).sort(), [200, 200, 401]);
+  ok(await b('POST', '/auth/sessions/sign-out-others'), 204);
+  ok(await b('GET', '/me'));
+  assert.equal(ok(await b('GET', '/auth/sessions')).items.length, 1);
+  assert.equal(ok(await admin('GET', '/admin/auth/sessions')).items.length, 1);
+  fails(await browser()('GET', '/auth/sessions'), 401);
+});
+
 test('purchase order: receive goods', async () => {
   const s = ok(await finance('POST', '/admin/suppliers', { name: 'Mill' }), 201);
   const po = ok(await finance('POST', '/admin/purchase-orders', { supplier_id: s.id, currency: 'INR', items: [{ variant_id: shirt.variants[0].id, qty: 5, unit_cost: '300' }] }), 201);

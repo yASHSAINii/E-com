@@ -1,5 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { api, useCan, useGet, useMe, useSend } from './api.js';
+import { WorkerWarning } from './pages/system.jsx';
 import { ErrorBox } from './ui.jsx';
 
 // [title, address, roles besides admin]; the same roles as in the API
@@ -8,11 +9,11 @@ export const MENU = {
   Sales: [['Orders', '/orders', CARE], ['Returns', '/returns', CARE], ['Discount codes', '/discount-codes', ALL], ['Gift cards', '/gift-cards', CARE]],
   Catalogue: [['Products', '/products', ALL], ['Categories', '/categories', ALL], ['Reviews', '/reviews', ['support', 'content']]],
   Stock: [['Purchase orders', '/purchase-orders', FIN], ['Suppliers', '/suppliers', FIN], ['Supplier payments', '/supplier-payments', FIN]],
-  People: [['Tickets', '/tickets', ['support']], ['Users and staff', '/users', CARE], ['WhatsApp log', '/whatsapp-messages', ['support']]],
+  People: [['Tickets', '/tickets', ['support']], ['Users and staff', '/users', CARE], ['Email log', '/email-logs', ['support']], ['WhatsApp log', '/whatsapp-messages', ['support']]],
   Money: [['Reports', '/reports', ALL], ['Expenses', '/expenses', FIN], ['Expense categories', '/expense-categories', FIN], ['Tax payments', '/tax-remittances', FIN],
     ['Journal entry', '/journal', FIN], ['Accounts', '/accounts', FIN], ['Accounting periods', '/accounting-periods', FIN]],
   Settings: [['Company', '/company', ALL], ['Shipping methods', '/shipping-methods', ALL], ['Shipping rates', '/shipping-rates', ALL], ['Tax rates', '/tax-rates', CARE],
-    ['Currency rates', '/currency-rates', CARE], ['Payment providers', '/payment-providers', CARE], ['Email templates', '/templates', ['support', 'content']], ['Audit log', '/audit-log', []]],
+    ['Currency rates', '/currency-rates', CARE], ['Payment providers', '/payment-providers', CARE], ['Email templates', '/templates', ['support', 'content']], ['Audit log', '/audit-log', []], ['Background jobs', '/system', []], ['Errors', '/error-logs', []]],
 };
 
 export function Layout() {
@@ -41,6 +42,7 @@ export function Layout() {
           <Link to="/security">{me.data.first_name} ({me.data.role})</Link>
           <button disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
         </header>
+        <WorkerWarning />
         <main key={location.pathname}><Outlet /></main>
       </div>
     </div>

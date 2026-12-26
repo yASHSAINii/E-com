@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { asService } from '../db.js';
 import * as c from '../lib/crypto.js';
-import { ApiError, badRequest, unauthorized } from '../lib/errors.js';
+import { ApiError, badRequest, notFound, unauthorized } from '../lib/errors.js';
 import { queueEmail } from './email.js';
 
 const MAX_FAILED = 5;
@@ -193,6 +193,20 @@ export async function changePassword(req, kind, current, next) {
 
 export const logout = (req) => asService(
   (db) => db.query('UPDATE sessions SET revoked_at = now() WHERE jti = $1 AND revoked_at IS NULL', [req.auth.sessionId]), { req });
+
+// The real id is half of the sign-in cookie, so the browser gets a fingerprint of it
+const PUBLIC_ID = "LEFT(encode(sha256(convert_to(jti::text, 'UTF8')), 'hex'), 16)";
+const LIVE = 'user_id = $1 AND revoked_at IS NULL AND expires_at > now()';
+export const listSessions = async (req) => (await asService((db) => db.query(
+  `SELECT ${PUBLIC_ID} AS id, jti = $2 AS current, host(ip_address) AS ip_address, user_agent, created_at, expires_at
+   FROM sessions WHERE ${LIVE} ORDER BY jti = $2 DESC, created_at DESC`, [req.auth.userId, req.auth.sessionId]))).rows;
+export async function endSession(req, id) {
+  const { rowCount } = await asService((db) => db.query(
+    `UPDATE sessions SET revoked_at = now() WHERE ${LIVE} AND ${PUBLIC_ID} = $2`, [req.auth.userId, id]), { req, userId: req.auth.userId });
+  if (!rowCount) throw notFound('Device');
+}
+export const endOtherSessions = (req) => asService((db) => db.query(
+  `UPDATE sessions SET revoked_at = now() WHERE ${LIVE} AND jti <> $2`, [req.auth.userId, req.auth.sessionId]), { req, userId: req.auth.userId });
 
 export const startTotp = (req) => asService(async (db) => {
   const secret = c.newTotpSecret();

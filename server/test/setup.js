@@ -17,14 +17,14 @@ await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
 await root.query(`CREATE DATABASE ${DB}`);
 export const owner = new pg.Client(url());
 await owner.connect();
-for (const f of ['schema.sql', '0002_cashfree_whatsapp.sql']) await owner.query(readFileSync(new URL(`../db/${f}`, import.meta.url), 'utf8'));
+for (const f of ['schema.sql', '0002_cashfree_whatsapp.sql', '0003_payments_and_monitoring.sql']) await owner.query(readFileSync(new URL(`../db/${f}`, import.meta.url), 'utf8'));
 for (const [login, group] of [['test_customer', 'shop_customer'], ['test_staff', 'shop_staff'], ['test_service', 'shop_service']]) {
   await root.query(`DO $$ BEGIN CREATE ROLE ${login} LOGIN PASSWORD 'test' IN ROLE ${group}; EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
 }
 await root.end();
 
 // ---- Stand-ins for Cashfree, WhatsApp and SES ----
-export const cf = { orders: {}, payments: {}, refunds: {}, refundMode: 'SUCCESS', seen: [] };
+export const cf = { orders: {}, payments: {}, refunds: {}, refundMode: 'SUCCESS', terminateMode: 'ok', seen: [] };
 export const wa = { sent: [], error: null };
 export const ses = [];
 const fake = createServer(async (req, res) => {
@@ -45,6 +45,10 @@ const fake = createServer(async (req, res) => {
     return send(200, cf.orders[body.order_id]);
   }
   if (!cf.orders[id]) return send(404, { message: 'order not found' });
+  if (!sub && req.method === 'PATCH') {
+    if (cf.terminateMode === 'refuse') return send(400, { message: 'a transaction is in progress' });
+    cf.orders[id].order_status = body.order_status;
+  }
   if (!sub) return send(200, cf.orders[id]);
   if (sub === 'payments') return send(200, cf.payments[id] ?? []);
   if (req.method === 'GET') return cf.refunds[subId] ? send(200, cf.refunds[subId]) : send(404, { message: 'refund not found' });

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { api, publicPost, useGet, useSend } from '../api.js';
-import { Do, ErrorBox, Loaded, RecordForm, When } from '../ui.jsx';
+import { Badge, deviceName, Do, ErrorBox, Loaded, RecordForm, When } from '../ui.jsx';
 
 const EMAIL = { name: 'email', type: 'email', required: true, input: { autoComplete: 'username' } };
 const CODE = { name: 'code', label: '6-digit code', type: 'code', required: true };
@@ -70,6 +70,29 @@ export function Security() {
       <h2>Password</h2>
       <RecordForm action={change} submit="Change password" fields={[{ name: 'current_password', type: 'password', required: true, input: { autoComplete: 'current-password' } }, { ...NEW, name: 'new_password' }]} />
       <p role="status">{change.data?.message}</p>
+      <Devices />
+    </>
+  );
+}
+
+function Devices() {
+  const list = useGet('/auth/sessions'), end = useSend((id) => api.delete(`/auth/sessions/${id}`)), others = useSend(() => api.post('/auth/sessions/sign-out-others'));
+  return (
+    <>
+      <h2>Where you are signed in</h2>
+      <Loaded query={list}>{(d) => (
+        <>
+          {d.items.map((s) => (
+            <div key={s.id} className="row box">
+              <span className="grow">{deviceName(s.user_agent ?? '')} <small className="muted">{s.ip_address}, since <When value={s.created_at} /></small></span>
+              {s.current ? <Badge>this device</Badge> : <Do action={end} with={s.id}>Sign out</Do>}
+            </div>
+          ))}
+          {d.items.length > 1 && <Do action={others} ask="Sign out everywhere else?">Sign out all other devices</Do>}
+        </>
+      )}</Loaded>
+      <ErrorBox error={end.error ?? others.error} />
+      <p className="muted">Is one of them not yours? Sign it out and change your password.</p>
     </>
   );
 }

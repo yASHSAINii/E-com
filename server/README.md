@@ -8,7 +8,7 @@ The backend of the PERN app. Needs Node 20.12+ and PostgreSQL 13+ with `db/schem
 1. `npm install`
 2. Create the three database logins, once, as the schema owner:
    `psql -U postgres -d your_db -v customer_pw=... -v staff_pw=... -v service_pw=... -f db/create-logins.sql`
-3. Update the database, once: `psql -U postgres -d your_db -v ON_ERROR_STOP=1 -f db/0002_cashfree_whatsapp.sql`
+3. Update the database, now and after every new version: `psql -U postgres -d your_db -v ON_ERROR_STOP=1 -f ../database/update-existing-database.sql`
 4. Copy `.env.example` to `.env` and fill it in.
 5. First admin: `npm run create-admin -- you@example.com First Last`
 6. Start **both**, in two terminals: `npm run dev` (API, port 4000) and `npm run worker` (mails and scheduled jobs).
@@ -87,7 +87,7 @@ With several API servers, or a host without a permanent disk, move `src/services
 
 | | |
 |---|---|
-| Auth | `POST /auth/` `register` `verify-email` `resend-code` `login` `logout` `forgot-password` `reset-password` `change-password` |
+| Auth | `POST /auth/` `register` `verify-email` `resend-code` `login` `logout` `forgot-password` `reset-password` `change-password`; `GET /auth/sessions`, `DELETE /auth/sessions/:id`, `POST /auth/sessions/sign-out-others` (same under `/admin`) |
 | Catalogue | `GET /categories`, `/products` (`q category min_price max_price in_stock on_sale attributes sort`), `/products/:slug`, `/products/:id/reviews`, `/regions/IN` |
 | Cart (guests too) | `GET /cart`, `PUT` `DELETE /cart/items/:variantId`, `GET /cart/shipping?country=IN`, `POST /cart/discount` |
 | Orders | `GET /orders`, `GET /orders/:id`, `POST /orders` (header `Idempotency-Key: <uuid>`), `POST /orders/:id/cancel`, `GET /orders/:id/invoice` |
@@ -108,7 +108,7 @@ Sign in: `POST /auth/login`, then `POST /auth/verify` with the mailed code (or t
 | Orders | `/orders`, `/orders/:id/status` `/risk` `/invoice` `/shipments` `/bank-transfer`, `/shipments/:id`, `/returns`, `/return-items/:id` |
 | Money | `/refunds` (`/:id/retry`, `/:id/complete`), `/payments/:id/settlement`, `/gift-cards`, `/supplier-payments`, `/expenses`, `/tax-remittances`, `/journal-entries`, `/accounts`, `/accounting-periods` |
 | Settings | `/company-settings`, `/shipping-methods`, `/shipping-rates`, `/tax-rates`, `/currency-rates`, `/payment-providers` |
-| Reports | `GET /reports` lists them all (`?dir=desc` for the newest first); `/audit-log` |
+| Reports | `GET /reports` lists them all (`?dir=desc` for the newest first); `/audit-log`; `/system` (is the worker running?), `/error-logs` (`/:id/resolve`), `/email-logs` |
 
 ## Tests
 

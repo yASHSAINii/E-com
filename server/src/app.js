@@ -11,6 +11,7 @@ import { adminOrdersRouter } from './routes/admin/orders.js';
 import { peopleRouter } from './routes/admin/people.js';
 import { productsRouter } from './routes/admin/products.js';
 import { reportsRouter } from './routes/admin/reports.js';
+import { systemRouter } from './routes/admin/system.js';
 import { authRouter, staffAuthRouter } from './routes/auth.js';
 import { cartRouter, loadCart } from './routes/cart.js';
 import { catalogRouter } from './routes/catalog.js';
@@ -49,7 +50,7 @@ admin.use(loadSession('staff'), staffLimit);
 admin.use('/auth', staffAuthRouter);
 admin.use(requireAuth);
 admin.use('/notifications', notificationsRouter(asStaff));
-admin.use(peopleRouter, productsRouter, adminOrdersRouter, reportsRouter, crudRouter);
+admin.use(peopleRouter, productsRouter, adminOrdersRouter, reportsRouter, systemRouter, crudRouter);
 admin.use(noRoute);
 app.use('/api/v1/admin', admin);
 

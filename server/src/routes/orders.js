@@ -72,21 +72,27 @@ ordersRouter.post('/', async (req, res) => {
 ordersRouter.post('/:id/cancel', async (req, res) => {
   const orderId = idParam(req), { userId } = req.auth;
   await asCustomer(req, (db) => readOrder(db, orderId)); // 404 for somebody else's
+  await cashfree.syncOrder(orderId);
   // The storefront role cannot change orders, so this runs as the service and checks the owner itself
   const { rowCount } = await asService((db) => db.query(
     `UPDATE orders SET status = 'cancelled' WHERE id = $1 AND user_id = $2 AND status = 'pending' AND payment_status = 'unpaid'`,
     [orderId, userId]), { req, userId });
   if (!rowCount) throw conflict('NOT_CANCELLABLE', 'This order can no longer be cancelled here, please contact support');
+  await cashfree.closeUnusedPayments(orderId);
   res.json(await asCustomer(req, (db) => readOrder(db, orderId)));
 });
 
 // ---- Paying ----
 ordersRouter.post('/:id/gift-card', limit(10, 15), async (req, res) => {
   const orderId = idParam(req), { code } = parse(z.object({ code: text(100) }), req.body);
-  res.json(await asCustomer(req, async (db) => {
+  await asCustomer(req, (db) => readOrder(db, orderId)); // 404 for somebody else's
+  await cashfree.syncOrder(orderId);
+  const result = await asCustomer(req, async (db) => {
     const { rows: [r] } = await db.query('SELECT redeem_gift_card($1, $2) AS amount_used', [orderId, code]);
     return { ...r, order: await readOrder(db, orderId) };
-  }));
+  });
+  await cashfree.closeUnusedPayments(orderId); // it was for the old amount
+  res.json(result);
 });
 ordersRouter.post('/:id/cashfree', limit(30, 15), async (req, res) => res.json(await cashfree.startPayment(req, idParam(req))));
 /** After Cashfree Checkout closes. The webhook does the same, for browsers that never come back. */

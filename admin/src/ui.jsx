@@ -9,10 +9,17 @@ export const When = ({ value }) => (value ? new Date(value).toLocaleString('en-I
 export const words = (s) => String(s ?? '').replace(/[_-]/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const TONES = {
   good: ['confirmed', 'delivered', 'paid', 'captured', 'succeeded', 'approved', 'received', 'completed', 'resolved', 'active', 'clear', 'read', 'sent'],
-  warn: ['pending', 'processing', 'review', 'requested', 'open', 'in_progress', 'unpaid', 'partially_paid', 'partially_received', 'high'],
+  warn: ['pending', 'processing', 'review', 'requested', 'open', 'in_progress', 'unpaid', 'partially_paid', 'partially_received', 'high', 'late'],
   bad: ['failed', 'rejected', 'cancelled', 'returned', 'hidden', 'blocked'],
 };
 export const Badge = ({ children }) => (children ? <span className={`badge ${Object.keys(TONES).find((t) => TONES[t].includes(children)) ?? ''}`}>{words(children)}</span> : '–');
+/** "Chrome on Windows" from what a browser says about itself; good enough to recognise your own */
+export function deviceName(agent = '') {
+  const find = (list) => list.find(([, re]) => re.test(agent))?.[0];
+  const browser = find([['Edge', /Edg/], ['Opera', /OPR/], ['Firefox', /Firefox|FxiOS/], ['Chrome', /Chrome|CriOS/], ['Safari', /Safari/]]);
+  const system = find([['Android', /Android/], ['iPhone or iPad', /iPhone|iPad/], ['Windows', /Windows/], ['Mac', /Mac OS/], ['Linux', /Linux/]]);
+  return [browser ?? 'Unknown browser', system].filter(Boolean).join(' on ');
+}
 export const OnOff = ({ value, off = 'hidden' }) => <Badge>{value === 1 ? 'active' : off}</Badge>;
 
 export function ErrorBox({ error }) {
