@@ -93,7 +93,10 @@ mount('/accounting-periods', { table: 'accounting_periods', reads: ['finance'], 
   schema: z.object({ period_start: date, period_end: date }), patch: z.object({ status: z.enum(['open', 'closed', 'locked']) }) });
 
 // One row, so not a list
-const settings = z.object({ timezone: text(50), legal_name: text(255), address: text(1000), gstin: z.string().length(15), delivery_sac: z.string().regex(/^\d{4,6}$/).nullable() });
+const settings = z.object({ timezone: text(50), legal_name: text(255), address: text(1000), gstin: z.string().length(15), delivery_sac: z.string().regex(/^\d{4,6}$/).nullable(),
+  trade_name: text(100).nullable(), phone: text(20).nullable(), email: email.nullable(), bank_name: text(100).nullable(), bank_branch: text(100).nullable(),
+  bank_account_no: z.string().regex(/^\d{6,20}$/, 'digits only').nullable(), bank_ifsc: z.string().regex(/^[A-Z]{4}0[A-Z0-9]{6}$/, 'such as ABCD0123456').nullable(),
+  last_invoice_no: z.string().regex(/^PHR\/20\d{2}\/\d{1,6}$/, 'such as PHR/2026/111') });
 crudRouter.get('/company-settings', requireRole(...ALL), async (req, res) => {
   res.json(one(await asStaff(req, (db) => db.query('SELECT * FROM company_settings'))));
 });

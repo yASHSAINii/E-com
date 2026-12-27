@@ -25,7 +25,7 @@ The menu hides what a role cannot use, but the API and the database are what enf
 
 ## An order, step by step
 
-Paid (confirmed) → *Start packing* → *Add a parcel* with the time it was handed over (shipped) → *Issue invoice* → *Change* the
+Paid (confirmed) → *Start packing* → *Add a parcel* with the time it was handed over (shipped) → *Issue invoice*, *Download PDF* → *Change* the
 parcel, with the time of delivery (delivered). A return: *Approve* → *The goods arrived* → *Restock* or *Scrap* each item → *Finish* → *Refund*.
 
 ## Files

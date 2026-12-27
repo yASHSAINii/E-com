@@ -18,6 +18,7 @@ export function Home() {
       <div className="tiles">
         <Todo title="Orders to pack" path="/orders?status=confirmed&limit=1" to="/orders?status=confirmed" roles={CARE} />
         <Todo title="Orders to ship" path="/orders?status=processing&limit=1" to="/orders?status=processing" roles={CARE} />
+        <Todo title="Shipped without an invoice" path="/orders?invoice=missing&limit=1" to="/orders?invoice=missing" roles={CARE} />
         <Todo title="Fraud checks" path="/orders?risk_status=review&limit=1" to="/orders?risk_status=review" roles={CARE} />
         <Todo title="Return requests" path="/returns?status=requested&limit=1" to="/returns?status=requested" roles={CARE} />
         <Todo title="Returns to refund" path="/reports/returns-to-refund?limit=1000" to="/reports/returns-to-refund" roles={CARE} />

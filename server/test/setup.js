@@ -17,7 +17,7 @@ await root.query(`DROP DATABASE IF EXISTS ${DB} WITH (FORCE)`);
 await root.query(`CREATE DATABASE ${DB}`);
 export const owner = new pg.Client(url());
 await owner.connect();
-for (const f of ['schema.sql', '0002_cashfree_whatsapp.sql', '0003_payments_and_monitoring.sql', '0004_order_emails.sql']) await owner.query(readFileSync(new URL(`../db/${f}`, import.meta.url), 'utf8'));
+for (const f of ['schema.sql', '0002_cashfree_whatsapp.sql', '0003_payments_and_monitoring.sql', '0004_order_emails.sql', '0005_invoice_pdf.sql']) await owner.query(readFileSync(new URL(`../db/${f}`, import.meta.url), 'utf8'));
 for (const [login, group] of [['test_customer', 'shop_customer'], ['test_staff', 'shop_staff'], ['test_service', 'shop_service']]) {
   await root.query(`DO $$ BEGIN CREATE ROLE ${login} LOGIN PASSWORD 'test' IN ROLE ${group}; EXCEPTION WHEN duplicate_object THEN NULL; END $$`);
 }

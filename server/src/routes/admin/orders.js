@@ -5,6 +5,7 @@ import { badRequest, conflict, one } from '../../lib/errors.js';
 import { datetime, id, idParam, insertRow, money, offset, paged, paging, parse, patchOf, text, updateRow } from '../../lib/validate.js';
 import { requireRole } from '../../middleware/index.js';
 import { sendRefund } from '../../services/cashfree.js';
+import { invoicePdf } from '../../services/invoice-pdf.js';
 
 export const adminOrdersRouter = Router();
 const read = requireRole('support', 'finance'), support = requireRole('support'), finance = requireRole('finance');
@@ -33,6 +34,7 @@ adminOrdersRouter.get('/orders', read, async (req, res) => {
   const q = parse(z.object({
     ...paging, status: z.string().max(20).optional(), payment_status: z.string().max(20).optional(), risk_status: z.string().max(20).optional(),
     q: z.string().trim().max(255).optional(), from: datetime.optional(), to: datetime.optional(),
+    invoice: z.enum(['missing']).optional(), // shipped, but no invoice yet
   }), req.query);
   const { rows } = await asStaff(req, (db) => db.query(
     `SELECT o.id, o.order_no, o.status, o.payment_status, o.risk_status, o.currency, o.total, o.created_at, o.user_id, u.email,
@@ -41,8 +43,9 @@ adminOrdersRouter.get('/orders', read, async (req, res) => {
      WHERE o.archived_at IS NULL AND ($3::text IS NULL OR o.status = $3) AND ($4::text IS NULL OR o.payment_status = $4)
        AND ($5::text IS NULL OR o.risk_status = $5) AND ($6::text IS NULL OR o.order_no = UPPER($6) OR LOWER(u.email) = LOWER($6))
        AND ($7::timestamptz IS NULL OR o.created_at >= $7) AND ($8::timestamptz IS NULL OR o.created_at < $8)
+       AND ($9::text IS NULL OR (o.status IN ('shipped', 'delivered') AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.order_id = o.id)))
      ORDER BY o.id DESC LIMIT $1 OFFSET $2`,
-    [q.limit, offset(q), q.status, q.payment_status, q.risk_status, q.q || null, q.from, q.to]));
+    [q.limit, offset(q), q.status, q.payment_status, q.risk_status, q.q || null, q.from, q.to, q.invoice]));
   res.json(paged(rows, q));
 });
 adminOrdersRouter.get('/orders/:id', read, async (req, res) => {
@@ -66,6 +69,15 @@ adminOrdersRouter.post('/orders/:id/invoice', read, async (req, res) => {
 adminOrdersRouter.get('/orders/:id/invoice', read, async (req, res) => {
   const orderId = idParam(req);
   res.json(one(await asStaff(req, (db) => db.query('SELECT * FROM invoices WHERE order_id = $1', [orderId])), 'Invoice'));
+});
+/** Drawn anew each time from the stored invoice, which cannot change; no file is kept. */
+adminOrdersRouter.get('/orders/:id/invoice.pdf', read, async (req, res) => {
+  const orderId = idParam(req);
+  const invoice = one(await asStaff(req, (db) => db.query(
+    `SELECT i.*, o.order_no, to_char(biz_date(i.issued_at), 'DD Mon YYYY') AS issued_on
+     FROM invoices i JOIN orders o ON o.id = i.order_id WHERE i.order_id = $1`, [orderId])), 'Invoice');
+  const pdf = await invoicePdf(invoice);
+  res.set('Cache-Control', 'no-store').attachment(`${invoice.invoice_no.replaceAll('/', '-')}.pdf`).send(pdf);
 });
 
 // ---- Shipments: their dates move the order along ----
