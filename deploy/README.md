@@ -61,18 +61,10 @@ sudo shop help
 The database starts empty: no demo products, and nothing from your own computer.
 
 ## Restoring a backup
-This replaces the data in the shop with the backup. Use the name of your file:
+This takes the shop back to the data of that night. Look up the name of the file with `sudo ls /var/backups/shop`:
 
 ```bash
-sudo systemctl stop shop-api shop-worker
-```
-
-```bash
-sudo cat /var/backups/shop/NAME.dump | sudo -u postgres pg_restore --clean --if-exists --single-transaction -d shop
-```
-
-```bash
-sudo systemctl start shop-api shop-worker
+sudo shop restore /var/backups/shop/NAME.dump
 ```
 
 The `.files.tar.gz` next to it holds the pictures and settings: `sudo tar -xzf /var/backups/shop/NAME.files.tar.gz -C /`.

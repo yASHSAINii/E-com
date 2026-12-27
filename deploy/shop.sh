@@ -107,6 +107,19 @@ case ${1:-help} in
     web open; touch $CONF/open; echo "The shop is open to everybody." ;;
   close) web closed; rm -f $CONF/open; echo "The shop is closed. Name: prahar, password: $(cat $CONF/lock-password)" ;;
   backup) backup ;;
+  restore)
+    file=$(realpath -e "${2:-/none}" 2>/dev/null) || stop "usage: sudo shop restore $BACKUPS/NAME.dump"
+    backup
+    pg() { runuser -u postgres -- "$@"; }
+    # Into a new database first: if the file is damaged, the shop keeps its data
+    pg psql -q -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS shop_new' -c 'CREATE DATABASE shop_new'
+    pg pg_restore --exit-on-error -d shop_new < "$file" || stop "this backup cannot be read; nothing was changed"
+    systemctl stop shop-api shop-worker
+    old=shop_before_$(date +%Y%m%d_%H%M%S)
+    pg psql -q -v ON_ERROR_STOP=1 -c "ALTER DATABASE shop RENAME TO $old" -c 'ALTER DATABASE shop_new RENAME TO shop'
+    systemctl start shop-api shop-worker
+    healthy || { journalctl -u shop-api -u shop-worker -n 20 --no-pager; stop "the shop does not run with this backup"; }
+    echo "Restored. The data from before is still in the database $old." ;;
   status) systemctl --no-pager -n 0 status shop-api shop-worker caddy postgresql || true; df -h / ; ls -lh $BACKUPS 2>/dev/null | tail -4 ;;
   logs) journalctl -u shop-api -u shop-worker -u caddy -n "${2:-60}" --no-pager ;;
   *) cat <<'TEXT'
@@ -118,6 +131,7 @@ sudo shop admin EMAIL FIRST LAST     create the first admin
 sudo shop open        let everybody into the shop
 sudo shop close       only with the password again
 sudo shop backup      make a backup now (happens every night as well)
+sudo shop restore FILE    go back to the data of a backup
 TEXT
   ;;
 esac
