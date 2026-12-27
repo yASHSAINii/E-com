@@ -46,10 +46,13 @@ web() { # the web server, the lock on the shop and the front page
   systemctl reload-or-restart caddy
 }
 
-healthy() {
-  for _ in $(seq 30); do
-    if curl -fsS -m 3 http://127.0.0.1:4000/health > /dev/null 2>&1 && systemctl is-active -q shop-worker; then return 0; fi
+healthy() { # running for three seconds in a row: a program that cannot start is alive for a moment too
+  local good=0
+  for _ in $(seq 40); do
     sleep 1
+    if curl -fsS -m 3 http://127.0.0.1:4000/health > /dev/null 2>&1 && systemctl is-active -q shop-api && systemctl is-active -q shop-worker
+    then good=$((good + 1)); else good=0; fi
+    [ $good -lt 3 ] || return 0
   done
   return 1
 }
