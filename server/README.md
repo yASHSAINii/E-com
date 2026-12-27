@@ -105,7 +105,7 @@ Sign in: `POST /auth/login`, then `POST /auth/verify` with the mailed code (or t
 | People | `/users`, `POST /staff` (invite), `POST /auth/accept-invite`, `POST /users/:id/anonymise`, `/reviews`, `/tickets`, `/whatsapp-messages` |
 | Catalogue | `/categories`, `/products`, `/variants?q=`, `/variants/:id`, `/products/:id/images`, `/products/:id/related`, `/discount-codes`, `/templates` |
 | Stock | `/variants/:id/stock-movements`, `/suppliers`, `/purchase-orders` (`/:id/status`, `/:id/receive`) |
-| Orders | `/orders`, `/orders/:id/status` `/risk` `/invoice` `/shipments` `/bank-transfer`, `/shipments/:id`, `/returns`, `/return-items/:id` |
+| Orders | `/orders`, `/orders/:id/status` `/risk` `/invoice` `/invoice.pdf` `/shipments` `/bank-transfer`, `/shipments/:id`, `/returns`, `/return-items/:id` |
 | Money | `/refunds` (`/:id/retry`, `/:id/complete`), `/payments/:id/settlement`, `/gift-cards`, `/supplier-payments`, `/expenses`, `/tax-remittances`, `/journal-entries`, `/accounts`, `/accounting-periods` |
 | Settings | `/company-settings`, `/shipping-methods`, `/shipping-rates`, `/tax-rates`, `/currency-rates`, `/payment-providers` |
 | Reports | `GET /reports` lists them all (`?dir=desc` for the newest first); `/audit-log`; `/system` (is the worker running?), `/error-logs` (`/:id/resolve`), `/email-logs` |

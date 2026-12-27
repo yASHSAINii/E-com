@@ -202,8 +202,25 @@ test('checkout, payment, delivery, invoice, return and refund', async () => {
   assert.ok((await inbox()).some((m) => m.to === asha.email && m.subject.includes(order.order_no) && m.text.includes('INR 1230.00')));
 
   assert.equal((await deliver(order)).status, 'delivered');
+  const missing = async () => ok(await support('GET', '/admin/orders?invoice=missing')).items.map((x) => x.id);
+  assert.ok((await missing()).includes(order.id));
+  fails(await support('GET', `/admin/orders/${order.id}/invoice.pdf`), 404);
+  // No number is given out before the shop knows which ones were used elsewhere
+  fails(await support('POST', `/admin/orders/${order.id}/invoice`), 422, 'BUSINESS_RULE');
+  fails(await admin('PATCH', '/admin/company-settings', { last_invoice_no: '111' }), 400);
+  const { rows: [{ year }] } = await owner.query('SELECT EXTRACT(YEAR FROM biz_date(now()))::int AS year');
+  ok(await admin('PATCH', '/admin/company-settings', { last_invoice_no: `PHR/${year}/111`, trade_name: 'Test Drones', bank_name: 'Test Bank', bank_account_no: '000123456', bank_ifsc: 'TEST0123456' }));
   const inv = ok(await support('POST', `/admin/orders/${order.id}/invoice`), 201);
-  assert.match(inv.invoice_no, /^INV-\d{4}-0000001$/);
+  assert.equal(inv.invoice_no, `PHR/${year}/000112`);
+  assert.deepEqual(inv.seller_details, { trade_name: 'Test Drones', bank_name: 'Test Bank', bank_account_no: '000123456', bank_ifsc: 'TEST0123456' });
+  assert.ok(!(await missing()).includes(order.id));
+  const pdf = await support.file(`/admin/orders/${order.id}/invoice.pdf`);
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.ok(pdf.headers.get('content-disposition').includes(`PHR-${year}-000112.pdf`));
+  assert.equal(pdf.bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.equal((await content.file(`/admin/orders/${order.id}/invoice.pdf`)).status, 403);
+  assert.equal((await asha.file(`/admin/orders/${order.id}/invoice.pdf`)).status, 401);
   assert.equal(ok(await asha('GET', `/orders/${order.id}/invoice`)).lines.length, 2);
 
   fails(await ravi('POST', `/orders/${order.id}/returns`, { reason: 'other', items: [{ order_item_id: o.items[0].id, qty: 1 }] }), 404);
@@ -231,6 +248,38 @@ test('checkout, payment, delivery, invoice, return and refund', async () => {
   assert.equal(Object.keys(cf.refunds).length, 1);
   assert.equal(ok(await asha('GET', `/orders/${order.id}`)).payment_status, 'partially_refunded');
   assert.equal(ok(await finance('GET', '/admin/reports/returns-to-refund')).items.length, 0);
+});
+
+test('invoice numbers go on by one, also when the last used number is behind', async () => {
+  const buyer = await customer('buyer', { ph_no: '9876500000' });
+  const issue = async () => {
+    const order = ok(await checkout(buyer, { addr: home }), 201);
+    const { cashfree_order_id: id } = ok(await buyer('POST', `/orders/${order.id}/cashfree`));
+    cfPay(id);
+    assert.equal(await hook(id), 200);
+    return ok(await support('POST', `/admin/orders/${order.id}/invoice`), 201);
+  };
+  const home = ok(await buyer('POST', '/me/addresses', { recipient_name: 'Buyer', line1: '1 Road', city: 'Panaji', state: 'Goa', postal_code: '403001', country_code: 'IN' }), 201);
+  const first = await issue(), year = first.invoice_no.split('/')[1];
+  assert.equal(first.invoice_no, `PHR/${year}/000113`);
+  assert.deepEqual([...new Set(first.tax_breakdown.map((t) => t.name))], ['IGST']);
+  ok(await admin('PATCH', '/admin/company-settings', { last_invoice_no: `PHR/${year}/5` }));
+  assert.equal((await issue()).invoice_no, `PHR/${year}/000114`);
+  ok(await admin('PATCH', '/admin/company-settings', { last_invoice_no: `PHR/${year}/200` }));
+  assert.equal((await issue()).invoice_no, `PHR/${year}/000201`);
+});
+
+test('invoice PDF: GST columns add up to what was charged, amounts in words', async () => {
+  const { inWords, splitTax } = await import('../src/services/invoice-pdf.js');
+  const lines = Array.from({ length: 3 }, () => ({ tax_rate: 18, tax: 0.03 })).concat({ tax_rate: 5, tax: 1.01 });
+  const breakdown = [{ name: 'CGST', rate: 9, amount: 0.05, tax_class: 'a' }, { name: 'SGST', rate: 9, amount: 0.04, tax_class: 'a' },
+    { name: 'CGST', rate: 2.5, amount: 0.51, tax_class: 'b' }, { name: 'SGST', rate: 2.5, amount: 0.5, tax_class: 'b' }];
+  const r = splitTax(lines, breakdown), total = (n) => r.lines.reduce((a, l) => a + l.split[n].amount, 0);
+  assert.deepEqual([r.names, total('CGST'), total('SGST')], [['CGST', 'SGST'], 56, 54]);
+  for (const l of r.lines) assert.equal(l.split.CGST.amount + l.split.SGST.amount, Math.round(l.tax * 100));
+  assert.equal(inWords(240000), 'Rupees two thousand four hundred only');
+  assert.equal(inWords(12345678905), 'Rupees twelve crore thirty-four lakh fifty-six thousand seven hundred eighty-nine and five paise only');
+  assert.equal(inWords(0), 'Rupees zero only');
 });
 
 test('checkout refuses changed prices, missing stock and other people\'s addresses', async () => {

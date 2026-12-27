@@ -208,7 +208,8 @@ PostgreSQL normally starts together with Windows. If it does not: Start, type `s
 - An unpaid order is cancelled after 30 minutes. Starting a payment late gives the customer some more time.
 - "Paid" is never believed from the browser. The server always asks Cashfree itself.
 - After a cancelled paid order, somebody with the finance or admin role must send the refund.
-- An invoice is issued by staff with *Issue invoice*. It cannot be changed afterwards.
+- An invoice is issued by staff with *Issue invoice*. It cannot be changed afterwards. *Download PDF* makes the file, as often as needed.
+- Invoice numbers go on after the *last invoice number already used* in Settings, Company.
 
 ---
 

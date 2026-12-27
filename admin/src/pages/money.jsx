@@ -109,6 +109,9 @@ export function Company() {
     <>
       <h1>Company</h1><p className="muted">Printed on every invoice. Invoices already issued keep the old details.</p>
       <Loaded query={useGet('/company-settings')}>{(c) => (can() ? <RecordForm key={JSON.stringify(c)} record={c} action={save} fields={[{ name: 'legal_name', required: true, max: 255 }, { name: 'address', type: 'textarea', required: true, max: 1000 }, { name: 'gstin', label: 'GSTIN', required: true, max: 15, min: 15 },
+        { name: 'last_invoice_no', label: 'Last invoice number already used', required: true, max: 15, input: { pattern: 'PHR/20[0-9]{2}/[0-9]{1,6}', title: 'Such as PHR/2026/111' }, help: 'From your own invoices, such as PHR/2026/111. The shop goes on after it. None yet this year: PHR/2026/0. From then on, issue invoices only here.' },
+        { name: 'trade_name', label: 'Shop name on the invoice', max: 100, help: 'The heading. Empty: the legal name' }, { name: 'phone', max: 20 }, { name: 'email', type: 'email', max: 255 },
+        { name: 'bank_name', max: 100 }, { name: 'bank_branch', max: 100 }, { name: 'bank_account_no', label: 'Bank account number', max: 20 }, { name: 'bank_ifsc', label: 'IFSC', max: 11 },
         { name: 'delivery_sac', label: 'SAC code for delivery' }, { name: 'timezone', required: true, max: 50, help: 'Decides on which day a sale counts, such as Asia/Kolkata' }]} />
         : <Facts items={[['Legal name', c.legal_name], ['Address', c.address], ['GSTIN', c.gstin], ['Time zone', c.timezone]]} />)}</Loaded>
       {save.isSuccess && <p role="status">Saved.</p>}

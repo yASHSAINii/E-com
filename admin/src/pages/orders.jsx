@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { api, useCan, useGet, useSend } from '../api.js';
+import { adminUrl, api, useCan, useGet, useSend } from '../api.js';
 import { Badge, Do, ErrorBox, Facts, ListPage, Loaded, localTime, Modal, Money, RecordForm, Table, UserLink, When, words } from '../ui.jsx';
 
 const address = (a) => [a.recipient_name, a.line1, a.line2, a.city, a.state, a.postal_code, a.country_code, a.ph_no].filter(Boolean).join(', ');
@@ -8,7 +8,7 @@ const address = (a) => [a.recipient_name, a.line1, a.line2, a.city, a.state, a.p
 export const Orders = () => (
   <ListPage title="Orders" path="/orders"
     filters={{ q: 'Exact order number or email', status: ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'],
-      payment_status: ['unpaid', 'partially_paid', 'paid', 'partially_refunded', 'refunded', 'not_required'], risk_status: ['clear', 'review', 'approved', 'rejected'] }}
+      payment_status: ['unpaid', 'partially_paid', 'paid', 'partially_refunded', 'refunded', 'not_required'], risk_status: ['clear', 'review', 'approved', 'rejected'], invoice: [['missing', 'Shipped without an invoice']] }}
     columns={[['Order', (o) => <Link to={`/orders/${o.id}`}>{o.order_no}</Link>], ['Date', (o) => <When value={o.created_at} />], ['Customer', (o) => <UserLink id={o.user_id}>{o.customer}</UserLink>],
       ['Status', (o) => <Badge>{o.status}</Badge>], ['Payment', (o) => <Badge>{o.payment_status}</Badge>], ['Fraud check', (o) => (o.risk_status === 'clear' ? '–' : <Badge>{o.risk_status}</Badge>)],
       ['Total', (o) => <Money value={o.total} currency={o.currency} />, 'num']]} />
@@ -123,7 +123,7 @@ export function Invoice() {
       const money = (x) => <Money value={x} currency={v.currency} />;
       return (
         <article>
-          <div className="row no-print"><button className="primary" onClick={() => window.print()}>Print or save as PDF</button><Link to={`/orders/${id}`}>Back to the order</Link></div>
+          <div className="row no-print"><a className="button primary" href={adminUrl(`/orders/${id}/invoice.pdf`)} download>Download PDF</a><Link to={`/orders/${id}`}>Back to the order</Link></div>
           <h1>Tax invoice {v.invoice_no}</h1><p><When value={v.issued_at} /></p>
           <p><b>{v.seller_name}</b><br />{v.seller_address}<br />GSTIN: {v.seller_gstin}</p>
           <p>Billed to: {address(v.billing_address)}{v.billing_address.gstin && `, GSTIN: ${v.billing_address.gstin}`}</p>
