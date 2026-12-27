@@ -466,7 +466,7 @@ On another computer, first create the database roles there with section 14 (file
 ## 13. What is not finished
 
 - Cashfree, Amazon SES and WhatsApp must be tried with your own keys. Make one sandbox payment and one refund.
-- It runs only on your computer. Going online needs a server, a domain with HTTPS, new passwords and keys, and `NODE_ENV=production`.
+- It runs only on your computer until you put it on a server: see `deploy/README.md`.
 - The GST rates are examples. Ask your accountant.
 - Invoices are printed or saved as PDF from the browser; no PDF is sent by email.
 - The shop sells in one currency (INR).
