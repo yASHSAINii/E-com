@@ -227,7 +227,7 @@ ecommerce/
 |   |-- 3-demo-products.sql       demo products, delivery fees, example GST
 |   `-- update-existing-database.sql   after downloading a new version: adds what the database is missing
 |
-|-- website/                  the front page, prahardrones.in, with the 3D drone. See website/README.md
+|-- website/                  the front page, prahardrones.in. See website/README.md
 |   `-- public/                   what goes online; open index.html to see it
 |
 |-- server/                   the API and the worker
