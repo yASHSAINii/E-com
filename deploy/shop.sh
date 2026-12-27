@@ -93,7 +93,7 @@ case ${1:-help} in
     echo "The shop is running." ;;
   settings)
     cp -p $ENV $ENV.old; ${EDITOR:-nano} $ENV
-    systemctl restart shop-api shop-worker
+    systemctl restart shop-api shop-worker || true # healthy explains what is wrong
     healthy || { journalctl -u shop-api -u shop-worker -n 20 --no-pager; stop "the shop does not run with these settings. The old ones are in $ENV.old"; }
     echo "The shop runs with the new settings." ;;
   admin)
