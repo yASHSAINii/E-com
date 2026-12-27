@@ -26,8 +26,9 @@ node_js() { # from nodejs.org, checked against its list of checksums
 }
 
 web() { # the web server, the lock on the shop and the front page
-  local domain hash; domain=$(cat $CONF/domain)
-  if [ -f $CONF/open ]; then : > /etc/caddy/shop-lock
+  local domain hash old f; domain=$(cat $CONF/domain) old=$(mktemp -d)
+  for f in shop-lock Caddyfile; do [ ! -f /etc/caddy/$f ] || cp -p /etc/caddy/$f "$old/"; done
+  if [ "$1" = open ]; then echo 'header -X-Robots-Tag' > /etc/caddy/shop-lock # Caddy refuses an empty file
   else
     hash=$(caddy hash-password --plaintext "$(cat $CONF/lock-password)")
     # The webhooks stay reachable: Cashfree and WhatsApp cannot type a password. They are signed.
@@ -35,9 +36,13 @@ web() { # the web server, the lock on the shop and the front page
   fi
   sed "s/DOMAIN/$domain/g" $APP/deploy/Caddyfile > /etc/caddy/Caddyfile
   chown root:caddy /etc/caddy/shop-lock; chmod 640 /etc/caddy/shop-lock
-  caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > /tmp/caddy-check 2>&1 || { cat /tmp/caddy-check; stop "the web server settings are wrong"; }
+  if ! caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile > "$old/check" 2>&1; then
+    cat "$old/check"; rm "$old/check"; cp -p "$old"/* /etc/caddy/
+    stop "the web server settings are wrong; the old ones are back"
+  fi
+  rm -rf "$old"
   cp $APP/website/public/* /var/www/front/
-  [ ! -f $CONF/open ] || sed -i 's/<body data-shop="soon">/<body data-shop="open">/' /var/www/front/index.html
+  [ "$1" != open ] || sed -i 's/<body data-shop="soon">/<body data-shop="open">/' /var/www/front/index.html
   systemctl reload-or-restart caddy
 }
 
@@ -80,7 +85,7 @@ case ${1:-help} in
     runuser -u postgres -- psql -q -v ON_ERROR_STOP=1 -d shop -f $APP/database/update-existing-database.sql
     systemctl enable -q shop-api shop-worker caddy shop-backup.timer
     systemctl start shop-api shop-worker shop-backup.timer
-    web
+    if [ -f $CONF/open ]; then web open; else web closed; fi
     healthy || { journalctl -u shop-api -u shop-worker -n 30 --no-pager; stop "the shop does not run, see above"; }
     echo "The shop is running." ;;
   settings)
@@ -96,8 +101,8 @@ case ${1:-help} in
       echo "Payments are in TEST mode: anybody could order without paying real money."
       read -rp "Open the shop anyway? Type yes: " a; [ "$a" = yes ] || stop "the shop stays closed"
     fi
-    touch $CONF/open; web; echo "The shop is open to everybody." ;;
-  close) rm -f $CONF/open; web; echo "The shop is closed. Name: prahar, password: $(cat $CONF/lock-password)" ;;
+    web open; touch $CONF/open; echo "The shop is open to everybody." ;;
+  close) web closed; rm -f $CONF/open; echo "The shop is closed. Name: prahar, password: $(cat $CONF/lock-password)" ;;
   backup) backup ;;
   status) systemctl --no-pager -n 0 status shop-api shop-worker caddy postgresql || true; df -h / ; ls -lh $BACKUPS 2>/dev/null | tail -4 ;;
   logs) journalctl -u shop-api -u shop-worker -u caddy -n "${2:-60}" --no-pager ;;
