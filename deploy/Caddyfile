@@ -1,0 +1,55 @@
+# The web server. "shop apply" puts in the domain and copies this to /etc/caddy/Caddyfile.
+# Caddy gets and renews the HTTPS certificates by itself.
+(safe) {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# A React app: files if they exist, otherwise its index.html
+(app) {
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		root * /opt/shop/{args.0}/dist
+		file_server
+	}
+	handle {
+		header Cache-Control no-cache
+		root * /opt/shop/{args.0}/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+DOMAIN {
+	import safe
+	root * /var/www/front
+	file_server
+}
+
+www.DOMAIN {
+	redir https://DOMAIN{uri} permanent
+}
+
+shop.DOMAIN {
+	import safe
+	import /etc/caddy/shop-lock
+	handle /api/v1/admin/* {
+		respond 404
+	}
+	import app client
+}
+
+admin.DOMAIN {
+	import safe
+	header X-Robots-Tag noindex
+	import app admin
+}
