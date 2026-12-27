@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prahar Drones | Drones, batteries and parts</title>
+<meta name="description" content="Prahar Drones sells drones, batteries and drone parts from Yamunanagar, Haryana.">
+<meta name="theme-color" content="#0f1412">
+<link rel="icon" href="logo-light.png">
+<style>
+@font-face { font-family: Archivo; src: url(archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+:root { --bg: #0f1412; --text: #ecf0e6; --muted: #a9b3a5; --green: #a5c97e; --line: #2c352e; color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--bg); }
+body { margin: 0; font: 18px/1.6 Archivo, system-ui, sans-serif; color: var(--text); overflow-x: clip; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; opacity: 0; transition: opacity .8s; }
+.has-3d #scene { opacity: 1; }
+a { color: var(--green); }
+a:focus-visible { outline: 2px solid var(--green); outline-offset: 5px; border-radius: 3px; }
+.in { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+header { position: fixed; inset: 0 0 auto; z-index: 5; background: linear-gradient(var(--bg) 20%, transparent); }
+header .in { display: flex; align-items: center; gap: 26px; padding-block: 16px 30px; }
+header img { height: 58px; width: auto; display: block; }
+header .home { margin-right: auto; }
+header a:not(.button, .home) { color: var(--text); text-decoration: none; }
+header a:not(.button, .home):hover { color: var(--green); }
+.button { display: inline-block; background: var(--green); color: #12180f; font-weight: 650; text-decoration: none; padding: 13px 26px; border-radius: 999px; transition: background .2s; }
+.button:hover { background: #c3e09f; }
+header .button { padding: 9px 22px; }
+h1, h2 { font-stretch: 122%; font-weight: 740; line-height: 1.04; letter-spacing: -.015em; margin: 0 0 22px; text-wrap: balance; }
+h1 { font-size: clamp(38px, 4.9vw, 70px); } h2 { font-size: clamp(34px, 4.4vw, 60px); }
+section { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding-block: 110px; }
+.words { max-width: 500px; } .hero .words { max-width: 610px; }
+.words p { color: var(--muted); font-size: 20px; margin: 0 0 30px; max-width: 27em; }
+.right .words { margin-left: auto; }
+.go { display: inline-flex; align-items: center; gap: 14px; font-weight: 650; font-size: 19px; text-decoration: none; padding: 8px 0; }
+.go::after { content: ""; width: 34px; height: 2px; background: currentColor; transition: width .25s; } .go:hover::after { width: 62px; }
+.contact a.mail { font-size: clamp(21px, 2.5vw, 32px); font-weight: 650; overflow-wrap: anywhere; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+.contact address { font-style: normal; color: var(--muted); margin-top: 26px; }
+.privacy { background: #151b18; border-top: 1px solid var(--line); min-height: 0; padding-block: 84px; }
+.privacy h2 { font-size: 32px; } .privacy .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 30px 44px; margin-top: 34px; }
+.privacy h3 { margin: 0 0 6px; font-size: 18px; } .privacy p { margin: 0; color: var(--muted); font-size: 16px; }
+footer { background: #151b18; border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 15px; }
+#ring, #dot { position: fixed; top: 0; left: 0; z-index: 20; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity .2s; }
+#ring { width: 38px; height: 38px; margin: -19px 0 0 -19px; border: 1.5px solid var(--green); } #ring.on-link { background: rgb(165 201 126 / .16); }
+#dot { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--text); }
+.round-cursor #ring, .round-cursor #dot { opacity: 1; } .round-cursor, .round-cursor * { cursor: none !important; }
+.flat { display: none; } .no-3d .flat { display: block; width: 200px; height: auto; margin-bottom: 26px; }
+@media (max-width: 799px) {
+  header .in { gap: 18px; padding-block: 12px 26px; } header img { height: 46px; } header a:not(.button, .home) { display: none; }
+  section { align-items: flex-end; padding-block: 90px 56px; } .words p { font-size: 18px; margin-bottom: 20px; }
+  .has-3d section:not(.privacy) .words { background: linear-gradient(transparent, rgb(15 20 18 / .8) 26%); padding-top: 34px; } .right .words { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<!-- When the shop is online, change data-shop="soon" to data-shop="open". -->
+<body data-shop="soon">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="ring" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
+<header><div class="in">
+  <a class="home" href="#top"><img src="logo-light.png" alt="Prahar Drones" width="720" height="628"></a>
+  <a href="#drones">Products</a><a href="#contact">Contact</a><a class="button" href="https://shop.prahardrones.in/">Shop</a>
+</div></header>
+<main>
+  <section id="top" class="hero" data-pose="hero"><div class="in"><div class="words">
+    <img class="flat" src="logo-light.png" alt="" width="720" height="628">
+    <h1>The drone, and what keeps it flying</h1>
+    <p>Prahar Drones sells drones, batteries and parts from Yamunanagar, Haryana.</p>
+    <a class="button" href="https://shop.prahardrones.in/" data-soon="Shop opening soon: contact us">Go to the shop</a>
+  </div></div></section>
+
+  <!-- Product groups. The link is shop.prahardrones.in/?category= and the slug of the category in the admin panel. -->
+  <section id="drones" class="right" data-pose="drones"><div class="in"><div class="words">
+    <h2>Drones</h2><p>Complete and ready to fly.</p>
+    <a class="go" href="https://shop.prahardrones.in/?category=drones" data-soon="Ask us about drones">See the drones</a>
+  </div></div></section>
+  <section data-pose="batteries"><div class="in"><div class="words">
+    <h2>Batteries and cells</h2><p>Packs and single cells, including 18650 lithium-ion.</p>
+    <a class="go" href="https://shop.prahardrones.in/?category=batteries" data-soon="Ask us about batteries">See the batteries</a>
+  </div></div></section>
+  <section class="right" data-pose="parts"><div class="in"><div class="words">
+    <h2>Drone parts</h2><p>For building your own, or repairing the one you have.</p>
+    <a class="go" href="https://shop.prahardrones.in/?category=parts" data-soon="Ask us about parts">See the parts</a>
+  </div></div></section>
+
+  <section id="contact" class="contact" data-pose="contact"><div class="in"><div class="words">
+    <h2>Talk to us</h2><p>Questions about a product or an order? Write to us.</p>
+    <a class="mail" href="mailto:prahardrones@gmail.com">prahardrones@gmail.com</a>
+    <address>Prahar Drones, Yamunanagar, Haryana 135001</address>
+  </div></div></section>
+
+  <section id="privacy" class="privacy" data-pose="end"><div class="in">
+    <h2>Privacy policy</h2>
+    <div class="list">
+      <div><h3>This page</h3><p>This page sets no cookies and does not track you.</p></div>
+      <div><h3>What the shop stores</h3><p>When you create an account or order: your name, email address, phone number, delivery and billing address, your GSTIN if you give one, and your orders. We use this to deliver your orders, issue invoices and answer you.</p></div>
+      <div><h3>Who else receives it</h3><p>Only those needed to serve you: the courier, Cashfree for online payments and Amazon Web Services for sending emails. We do not sell your data, and we do not store your card details.</p></div>
+      <div><h3>Messages</h3><p>We email you codes for signing in and news about your orders. We send WhatsApp messages only if you agree to them.</p></div>
+      <div><h3>Your choices</h3><p>Write to <a href="mailto:prahardrones@gmail.com">prahardrones@gmail.com</a> to see, correct or delete your data. We must keep orders and invoices for as long as tax law requires.</p></div>
+    </div>
+  </div></section>
+</main>
+<footer><div class="in">Prahar Drones, Yamunanagar, Haryana. <a href="#privacy">Privacy policy</a></div></footer>
+<script>
+// Until the shop is online, its links lead to the contact details instead of an error page
+if (document.body.dataset.shop === 'soon') {
+  document.querySelectorAll('[data-soon]').forEach((el) => { el.textContent = el.dataset.soon; });
+  document.querySelectorAll('a[href^="https://shop."]').forEach((a) => { a.href = '#contact'; });
+}
+</script>
+<script src="scene.js"></script>
+</body>
+</html>
