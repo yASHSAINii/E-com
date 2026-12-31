@@ -47,7 +47,12 @@ section { min-height: 100vh; min-height: 100svh; display: flex; align-items: cen
 .card small { color: var(--muted); font-size: 14.5px; } .card .price { font-weight: 650; color: var(--green); margin-top: auto; padding-top: 4px; } .card s { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .go { display: inline-flex; align-items: center; gap: 14px; font-weight: 650; font-size: 19px; text-decoration: none; padding: 8px 0; }
 .go::after { content: ""; width: 34px; height: 2px; background: currentColor; transition: width .25s; } .go:hover::after { width: 62px; }
-.contact a.mail { font-size: clamp(21px, 2.5vw, 32px); font-weight: 650; overflow-wrap: anywhere; text-underline-offset: 7px; text-decoration-thickness: 2px; }
+.social { display: flex; justify-content: center; gap: 22px; }
+.reel { flex: 1 1 0; max-width: min(350px, (100svh - 170px) * 9 / 16); min-width: 0; aspect-ratio: 9 / 16; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px -26px rgb(28 45 18 / .5); }
+.reel > a { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-weight: 680; font-size: 17px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); } .reel > a::after { content: "Open"; color: var(--green); font-size: 15px; } .reel > a:hover::after { text-decoration: underline; }
+.posts { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .posts > * { flex: 0 0 100%; width: 100%; height: 100%; border: 0; scroll-snap-align: start; }
+.follow { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 20px; padding: 24px; text-align: center; background: #f3f5f1; } .follow img { width: 62%; height: auto; } .follow p { margin: 0; color: var(--muted); font-size: 17px; line-height: 1.45; }
+.contact a.mail { font-size: clamp(20px, 1.9vw, 26px); font-weight: 650; overflow-wrap: anywhere; text-underline-offset: 7px; text-decoration-thickness: 2px; }
 .privacy { background: #fff; border-top: 1px solid var(--line); min-height: 0; padding-block: 84px; }
 .privacy h2 { font-size: 32px; } .privacy .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 30px 44px; margin-top: 34px; }
 .privacy h3 { margin: 0 0 6px; font-size: 18px; } .privacy p { margin: 0; color: var(--muted); font-size: 16px; }
@@ -57,6 +62,7 @@ footer { background: #fff; border-top: 1px solid var(--line); padding: 24px 0; c
   header .in { gap: 18px; padding-block: 12px 26px; } header img { height: 46px; } header a:not(.button, .home) { display: none; }
   section { padding-block: 84px 40px; min-height: 0; } .words p { font-size: 18px; margin-bottom: 20px; } .words, .hero .words { max-width: none; }
   .beside, .shelf, .left .shelf { grid-template-columns: minmax(0, 1fr); gap: 22px; } .left .cards { order: 0; } .beside .stage { order: -1; height: 42svh; } .shelf .stage { height: 38svh; margin: 0; }
+  .social { flex-direction: column; align-items: center; } .reel { flex: none; width: 100%; max-width: 350px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .card .about { padding: 10px 12px 12px; } .card strong { font-size: 16px; }
 }
 .flat #scene { display: none; } .flat .stage { background: center / contain no-repeat; } .flat [data-model=camera] { background-image: url(products/camera-drone.webp); } .flat [data-model=fpv] { background-image: url(products/fpv-drone.webp); }
@@ -118,15 +124,28 @@ footer { background: #fff; border-top: 1px solid var(--line); padding: 24px 0; c
     </ul>
   </div></section>
 
-  <section id="contact" class="contact"><div class="in beside"><div class="words">
-    <h2>Talk to us</h2><p>Questions about a product or an order? Write to us.</p>
-    <a class="mail" href="mailto:prahardrones@gmail.com">prahardrones@gmail.com</a>
-  </div><div class="stage" data-model="camera"></div></div></section>
+  <section id="contact" class="contact"><div class="in shelf">
+    <div class="words"><div class="stage" data-model="camera"></div>
+      <h2>Talk to us</h2><p>Questions about a product or an order? Write to us.</p>
+      <a class="mail" href="mailto:prahardrones@gmail.com">prahardrones@gmail.com</a>
+    </div>
+    <!-- One iframe per post; several in one card can be swiped sideways.
+         Instagram: https://www.instagram.com/p/CODE/embed/
+         LinkedIn: on the post choose "Embed this post" and take the address from src. -->
+    <div class="social">
+      <article class="reel"><a href="https://www.instagram.com/prahardrones/" target="_blank" rel="noopener">Instagram</a>
+        <div class="posts"><iframe src="https://www.instagram.com/p/De66Jt2zxHq/embed/" title="Our post on Instagram" loading="lazy" allowfullscreen></iframe></div>
+      </article>
+      <article class="reel"><a href="https://www.linkedin.com/company/145521723/" target="_blank" rel="noopener">LinkedIn</a>
+        <div class="posts"><div class="follow"><img src="logo.png" alt="" width="720" height="628"><p>News from Prahar Drones on LinkedIn</p><a class="button" href="https://www.linkedin.com/company/145521723/" target="_blank" rel="noopener">See our page</a></div></div>
+      </article>
+    </div>
+  </div></section>
 
   <section id="privacy" class="privacy"><div class="in">
     <h2>Privacy policy</h2>
     <div class="list">
-      <div><h3>This page</h3><p>This page sets no cookies and does not track you.</p></div>
+      <div><h3>This page</h3><p>We set no cookies on this page and do not track you. The contact section shows posts from Instagram and may show posts from LinkedIn: these come directly from them, and they may set their own cookies.</p></div>
       <div><h3>What the shop stores</h3><p>When you create an account or order: your name, email address, phone number, delivery and billing address, your GSTIN if you give one, and your orders. We use this to deliver your orders, issue invoices and answer you.</p></div>
       <div><h3>Who else receives it</h3><p>Only those needed to serve you: the courier, Cashfree for online payments and Amazon Web Services for sending emails. We do not sell your data, and we do not store your card details.</p></div>
       <div><h3>Messages</h3><p>We email you codes for signing in and news about your orders. We send WhatsApp messages only if you agree to them.</p></div>
