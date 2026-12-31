@@ -11,3 +11,5 @@ One page in plain HTML, CSS and JavaScript. It links to the shop at shop.prahard
   the cards written in `index.html` are shown: kinds of products, without prices. Their pictures are in `public/products/`.
 - **Particles:** `public/scene.js` moves and lights them, `public/models.js` holds the 3D models they form. A section says which
   model it wants with `<div class="stage" data-model="...">`.
+- **Instagram and LinkedIn cards:** in the contact section of `public/index.html`, one `<iframe>` per post. The comment there says where
+  the address comes from. Several posts in one card can be swiped sideways.
