@@ -87,7 +87,7 @@
       float key = max(dot(n, lamp), 0.), sky = n.y * .5 + .5, rim = pow(1. - clamp(front, 0., 1.), 3.);
       float shine = pow(max(dot(n, half_), 0.), mix(26., 60., metal)) * mix(.35, 1.1, metal);
       vec3 lit = col * (key * vec3(2.2, 2.12, 2.) + sky * vec3(.62, .7, .8) + .16) + shine * vec3(1., .97, .92) + rim * mix(.1, .3, metal) * vec3(.8, .95, 1.);
-      lit = mix(lit, col * 1.5 + .06, loose * .6); lit = lit / (1. + lit * .35);
+      lit = mix(lit, col * 1.5 + .06, loose * .6); lit = lit / (1. + lit * .3);
       vColor = pow(lit, vec3(1. / 2.2)) * (.94 + aRnd.y * .12);
       gl_PointSize = uSize * near * near * (.75 + aRnd.w * .5) * (1. - shed * life * .8) * (1. - loose * .25) * uDpr;
     }`, `#version 300 es
@@ -102,11 +102,11 @@
         float life = fract(uTime * (.35 + aRnd.x * .4) + aRnd.y), a = aRnd.z * 6.283 + life * 2.5, r = sqrt(aRnd.w) * .36 * (1. + life * .7);
         vec3 p = uRot * vec3(aWash.x + cos(a) * r, .1 - life * 1.15, aWash.y + sin(a) * r); float near;
         gl_Position = project(p, near); gl_PointSize = (1.3 + aRnd.x * 1.4) * near * uDpr; vSoft = .1;
-        vColor = vec4(.3, .4, .25, uFly * .5 * smoothstep(0., .15, life) * (1. - life)); return;
+        vColor = vec4(.2, .5, .95, uFly * .5 * smoothstep(0., .15, life) * (1. - life)); return;
       }
       float z = aRnd.z * 2. - 1.; vec2 q = fract(aRnd.xy + vec2(sin(uTime * .11 + aRnd.w * 9.) * .02, -uTime * .006 * (1. + aRnd.w) - uScroll * (.12 + .3 * aRnd.z)));
       gl_Position = vec4(q.x * 2. - 1., 1. - q.y * 2., .98, 1.); float blur = abs(z);
-      gl_PointSize = (2. + blur * blur * 15.) * uDpr; vSoft = blur; vColor = vec4(.3, .42, .24, mix(.3, .05, blur));
+      gl_PointSize = (2. + blur * blur * 15.) * uDpr; vSoft = blur; vec3 tint = aRnd.w < .4 ? vec3(.25, .7, .16) : aRnd.w < .7 ? vec3(1., .45, .1) : vec3(.1, .45, 1.); vColor = vec4(tint, mix(.5, .1, blur));
     }`, `#version 300 es
     precision mediump float; in vec4 vColor; in float vSoft; out vec4 color;
     void main() { float d = length(gl_PointCoord - .5) * 2., a = vColor.a * (1. - smoothstep(.75 - vSoft * .5, 1., d)); color = vec4(vColor.rgb * a, a); }`];

@@ -2,7 +2,8 @@
 // A model is a list of parts: { p: corners of triangles, n: their normals, color, spin, two, weight }.
 window.Models = (() => {
   const TAU = Math.PI * 2;
-  const DARK = '#1c2124', CARBON = '#2b3135', GREY = '#5b646a', STEEL = '#aab2b6', GREEN = '#4c6b37', LIME = '#7f9f5c', COPPER = '#b5733c', GOLD = '#c9a24a', RED = '#b3382f', GLASS = '#26394a';
+  const DARK = '#1b2230', CARBON = '#2a3446', GREY = '#66758c', STEEL = '#c9d3de', GREEN = '#3fae2a', LIME = '#a8e61d', COPPER = '#ff8c2e', GOLD = '#ffc414', RED = '#f5303d', GLASS = '#1a5fd0',
+    ORANGE = '#ff6a13', BLUE = '#1272ff', PINK = '#f0308c';
 
   // ---- Solids ----
   function grid(us, vs, point) { // a sheet of small triangles; point(u, v) gives [position, normal]
@@ -93,8 +94,8 @@ window.Models = (() => {
   // ---- The models ----
   function cameraDrone() {
     const m = model(), corners = [[-0.7, -0.5], [0.7, -0.5], [-0.7, 0.5], [0.7, 0.5]];
-    m.add(box(0.44, 0.17, 0.78, 0.08), CARBON); m.add(box(0.34, 0.1, 0.6, 0.05), DARK, { at: [0, 0.1, -0.04] });
-    m.add(box(0.26, 0.035, 0.42, 0.016), GREEN, { at: [0, 0.16, -0.08] }); m.add(box(0.05, 0.012, 0.2, 0.005), LIME, { at: [0, 0.182, -0.08] });
+    m.add(box(0.44, 0.17, 0.78, 0.08), GREEN); m.add(box(0.34, 0.1, 0.6, 0.05), DARK, { at: [0, 0.1, -0.04] });
+    m.add(box(0.26, 0.035, 0.42, 0.016), ORANGE, { at: [0, 0.16, -0.08] }); m.add(box(0.05, 0.012, 0.2, 0.005), GOLD, { at: [0, 0.182, -0.08] });
     for (const x of [-0.226, 0.226]) for (let i = 0; i < 4; i++) m.add(box(0.012, 0.07, 0.025, 0.004), GREY, { at: [x, 0, -0.16 + i * 0.07] });
     for (const x of [-0.12, 0.12]) { m.add(rod(0.035, 0.03), GLASS, { at: [x, 0.02, 0.39], rot: [Math.PI / 2, 0, 0], metal: 1 }); m.add(ring(0.036, 0.007), STEEL, { at: [x, 0.02, 0.404], rot: [Math.PI / 2, 0, 0], metal: 1 }); }
     // The camera on its gimbal
@@ -104,19 +105,19 @@ window.Models = (() => {
     corners.forEach(([x, z], i) => {
       const sx = Math.sign(x), sz = Math.sign(z), from = [sx * 0.17, 0.02, sz * 0.24], dx = x - from[0], dz = z - from[2], len = Math.hypot(dx, dz), turn = -Math.atan2(dz, dx);
       m.add(box(len, 0.05, 0.085, 0.022), CARBON, { at: [from[0] + dx / 2, 0.035, from[2] + dz / 2], rot: [0, turn, 0] });
-      m.add(box(len * 0.55, 0.012, 0.03, 0.005), GREEN, { at: [from[0] + dx * 0.52, 0.064, from[2] + dz * 0.52], rot: [0, turn, 0] });
-      m.add(rod(0.085, 0.07), DARK, { at: [x, 0.03, z] }); motor(m, [x, 0.06, z], 0.072); prop(m, [x, 0.185, z], 0.4, 2, i === 0 || i === 3 ? 1 : -1);
+      m.add(box(len * 0.55, 0.012, 0.03, 0.005), LIME, { at: [from[0] + dx * 0.52, 0.064, from[2] + dz * 0.52], rot: [0, turn, 0] });
+      m.add(rod(0.085, 0.07), DARK, { at: [x, 0.03, z] }); motor(m, [x, 0.06, z], 0.072); prop(m, [x, 0.185, z], 0.4, 2, i === 0 || i === 3 ? 1 : -1, ORANGE);
       m.add(lathe([[0, -0.3], [0.022, -0.29], [0.028, -0.2], [0.04, 0], [0, 0]]), CARBON, { at: [x, 0.01, z], rot: [sz * -0.12, 0, sx * 0.12] });
       m.add(ball(0.017), sz > 0 ? LIME : RED, { at: [x + sx * 0.08, 0.03, z] });
     });
     return m.parts;
   }
-  function fpvDrone({ blades = 3, duct = false, long = 1 } = {}) {
+  function fpvDrone({ blades = 3, duct = false, long = 1, colors = [BLUE, PINK], pack = ORANGE } = {}) {
     const m = model(), a = 0.5 * long, reach = 0.34;
     m.add(box(0.26, 0.022, 0.86, 0.008), CARBON, { at: [0, 0, 0] }); m.add(box(0.2, 0.02, 0.8, 0.008), CARBON, { at: [0, 0.2, 0] });
     for (const x of [-0.08, 0.08]) for (const z of [-0.36, -0.12, 0.12, 0.34]) m.add(rod(0.012, 0.19), GREEN, { at: [x, 0.1, z], metal: 1 });
-    for (const [y, c] of [[0.05, '#27466b'], [0.1, '#20262b']]) { m.add(box(0.19, 0.012, 0.19, 0.004), c, { at: [0, y, 0] }); for (let i = 0; i < 6; i++) m.add(box(0.04, 0.02, 0.035, 0.004), DARK, { at: [-0.055 + (i % 3) * 0.055, y + 0.014, i < 3 ? -0.04 : 0.04] }); }
-    m.add(box(0.2, 0.15, 0.46, 0.022), '#39413f', { at: [0, 0.29, -0.06] }); m.add(box(0.206, 0.07, 0.3, 0.01), GREEN, { at: [0, 0.29, -0.06] }); // battery
+    for (const [y, c] of [[0.05, BLUE], [0.1, '#20262b']]) { m.add(box(0.19, 0.012, 0.19, 0.004), c, { at: [0, y, 0] }); for (let i = 0; i < 6; i++) m.add(box(0.04, 0.02, 0.035, 0.004), DARK, { at: [-0.055 + (i % 3) * 0.055, y + 0.014, i < 3 ? -0.04 : 0.04] }); }
+    m.add(box(0.2, 0.15, 0.46, 0.022), '#39413f', { at: [0, 0.29, -0.06] }); m.add(box(0.208, 0.156, 0.34, 0.022), pack, { at: [0, 0.29, -0.06] }); // battery
     for (const z of [-0.18, 0.05]) m.add(box(0.216, 0.17, 0.05, 0.014), DARK, { at: [0, 0.285, z] });
     m.add(tube([[0.04, 0.3, -0.29], [0.07, 0.29, -0.4], [0.06, 0.18, -0.46], [0.03, 0.08, -0.4]], 0.014), RED); m.add(tube([[-0.04, 0.3, -0.29], [-0.03, 0.3, -0.42], [-0.02, 0.18, -0.48], [-0.01, 0.08, -0.4]], 0.014), DARK);
     m.add(box(0.13, 0.13, 0.1, 0.02), DARK, { at: [0, 0.11, 0.4], rot: [-0.35, 0, 0] }); m.add(rod(0.045, 0.08), GREY, { at: [0, 0.135, 0.47], rot: [Math.PI / 2 - 0.35, 0, 0], metal: 1 }); m.add(ball(0.036), GLASS, { at: [0, 0.147, 0.5], metal: 1 });
@@ -125,9 +126,9 @@ window.Models = (() => {
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], i) => {
       const x = sx * a * 1.06, z = sz * a, len = Math.hypot(x, z);
       m.add(box(len, 0.034, 0.09, 0.012), CARBON, { at: [x / 2, -0.024, z / 2], rot: [0, -Math.atan2(z, x), 0] });
-      m.add(box(0.14, 0.02, 0.05, 0.006), '#27466b', { at: [x * 0.6, 0.004, z * 0.6], rot: [0, -Math.atan2(z, x), 0] });
-      m.add(rod(0.08, 0.034), CARBON, { at: [x, -0.024, z] }); motor(m, [x, -0.005, z], 0.068, i % 2 ? GREEN : GREY); prop(m, [x, 0.12, z], reach, blades, i === 0 || i === 3 ? 1 : -1, GREEN, reach * 0.15);
-      if (duct) { m.add(ring(reach + 0.05, 0.026, 3.2), DARK, { at: [x, 0.09, z] }); for (let k = 0; k < 3; k++) { const t = (k / 3) * TAU + 0.4; m.add(box(reach, 0.02, 0.03, 0.006), DARK, { at: [x + Math.cos(t) * reach * 0.52, 0, z + Math.sin(t) * reach * 0.52], rot: [0, -t, 0] }); } }
+      m.add(box(0.14, 0.02, 0.05, 0.006), BLUE, { at: [x * 0.6, 0.004, z * 0.6], rot: [0, -Math.atan2(z, x), 0] });
+      m.add(rod(0.08, 0.034), CARBON, { at: [x, -0.024, z] }); motor(m, [x, -0.005, z], 0.068, i % 2 ? GOLD : LIME); prop(m, [x, 0.12, z], reach, blades, i === 0 || i === 3 ? 1 : -1, colors[i >> 1], reach * 0.15);
+      if (duct) { m.add(ring(reach + 0.05, 0.026, 3.2), colors[i >> 1], { at: [x, 0.09, z] }); for (let k = 0; k < 3; k++) { const t = (k / 3) * TAU + 0.4; m.add(box(reach, 0.02, 0.03, 0.006), DARK, { at: [x + Math.cos(t) * reach * 0.52, 0, z + Math.sin(t) * reach * 0.52], rot: [0, -t, 0] }); } }
     });
     return m.parts;
   }
@@ -146,14 +147,14 @@ window.Models = (() => {
   }
   function batteries() {
     const m = model();
-    lipo(m, [-0.12, 0.0, -0.2], [1.12, 0.36, 0.44]);
-    [[-0.62, 0.42, GREEN], [-0.3, 0.46, '#39413f'], [0.02, 0.42, GREEN], [0.34, 0.46, '#39413f']].forEach(([x, z, c]) => cell(m, x, z, 0.125, 0.9, c, 0.0));
+    lipo(m, [-0.12, 0.0, -0.2], [1.12, 0.36, 0.44], GOLD);
+    [[-0.62, 0.42, GREEN], [-0.3, 0.46, BLUE], [0.02, 0.42, ORANGE], [0.34, 0.46, PINK]].forEach(([x, z, c]) => cell(m, x, z, 0.125, 0.9, c, 0.0));
     return m.parts.map((part) => ({ ...part, p: part.p.map((v, i) => (i % 3 === 0 ? v + 0.04 : v)) }));
   }
   function parts() {
     const m = model();
-    motor(m, [-0.42, -0.42, 0.3], 0.3); prop(m, [0.1, 0.42, -0.12], 0.72, 3, 1, GREEN, 0.12);
-    m.add(box(0.52, 0.03, 0.52, 0.01), '#27466b', { at: [0.42, -0.28, 0.32], rot: [0.5, 0.3, 0] });
+    motor(m, [-0.42, -0.42, 0.3], 0.3, PINK); prop(m, [0.1, 0.42, -0.12], 0.72, 3, 1, LIME, 0.12);
+    m.add(box(0.52, 0.03, 0.52, 0.01), BLUE, { at: [0.42, -0.28, 0.32], rot: [0.5, 0.3, 0] });
     const board = (x, z, w, d, c, h = 0.05) => { // chips on the tilted board
       const a = 0.5, b = 0.3, y0 = 0.015 + h / 2, y1 = y0 * Math.cos(a) - z * Math.sin(a), z1 = y0 * Math.sin(a) + z * Math.cos(a);
       m.add(box(w, h, d, 0.006), c, { at: [0.42 + x * Math.cos(b) + z1 * Math.sin(b), -0.28 + y1, 0.32 - x * Math.sin(b) + z1 * Math.cos(b)], rot: [a, b, 0], weight: 1.4 }); };
@@ -163,5 +164,5 @@ window.Models = (() => {
     return m.parts;
   }
 
-  return { cameraDrone, fpvDrone, batteries, parts, kit: { model, box, lathe, rod, ball, ring, tube, blade, motor, prop, cell, lipo, TAU, DARK, CARBON, GREY, STEEL, GREEN, LIME, COPPER, GOLD, RED, GLASS } };
+  return { cameraDrone, fpvDrone, batteries, parts, kit: { model, box, lathe, rod, ball, ring, tube, blade, motor, prop, cell, lipo, TAU, DARK, CARBON, GREY, STEEL, GREEN, LIME, COPPER, GOLD, RED, GLASS, ORANGE, BLUE, PINK } };
 })();
