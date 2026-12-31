@@ -12,4 +12,5 @@ One page in plain HTML, CSS and JavaScript. It links to the shop at shop.prahard
 - **Particles:** `public/scene.js` moves and lights them, `public/models.js` holds the 3D models they form. A section says which
   model it wants with `<div class="stage" data-model="...">`.
 - **Instagram and LinkedIn cards:** in the contact section of `public/index.html`, one `<iframe>` per post. The comment there says where
-  the address comes from. Several posts in one card can be swiped sideways.
+  the address comes from. Several posts in one card can be swiped sideways. The LinkedIn post
+  stays empty when the page is opened as a file: it needs a web address.
