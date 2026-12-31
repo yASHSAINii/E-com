@@ -102,11 +102,11 @@
         float life = fract(uTime * (.35 + aRnd.x * .4) + aRnd.y), a = aRnd.z * 6.283 + life * 2.5, r = sqrt(aRnd.w) * .36 * (1. + life * .7);
         vec3 p = uRot * vec3(aWash.x + cos(a) * r, .1 - life * 1.15, aWash.y + sin(a) * r); float near;
         gl_Position = project(p, near); gl_PointSize = (1.3 + aRnd.x * 1.4) * near * uDpr; vSoft = .1;
-        vColor = vec4(.2, .5, .95, uFly * .5 * smoothstep(0., .15, life) * (1. - life)); return;
+        vColor = vec4(.35, .5, .6, uFly * .5 * smoothstep(0., .15, life) * (1. - life)); return;
       }
       float z = aRnd.z * 2. - 1.; vec2 q = fract(aRnd.xy + vec2(sin(uTime * .11 + aRnd.w * 9.) * .02, -uTime * .006 * (1. + aRnd.w) - uScroll * (.12 + .3 * aRnd.z)));
       gl_Position = vec4(q.x * 2. - 1., 1. - q.y * 2., .98, 1.); float blur = abs(z);
-      gl_PointSize = (2. + blur * blur * 15.) * uDpr; vSoft = blur; vec3 tint = aRnd.w < .4 ? vec3(.25, .7, .16) : aRnd.w < .7 ? vec3(1., .45, .1) : vec3(.1, .45, 1.); vColor = vec4(tint, mix(.5, .1, blur));
+      gl_PointSize = (2. + blur * blur * 15.) * uDpr; vSoft = blur; vColor = vec4(.25, .6, .2, mix(.35, .07, blur));
     }`, `#version 300 es
     precision mediump float; in vec4 vColor; in float vSoft; out vec4 color;
     void main() { float d = length(gl_PointCoord - .5) * 2., a = vColor.a * (1. - smoothstep(.75 - vSoft * .5, 1., d)); color = vec4(vColor.rgb * a, a); }`];
