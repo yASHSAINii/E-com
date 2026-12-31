@@ -2,6 +2,7 @@
 # The "shop" command on the server; setup.sh and "shop apply" copy it to /usr/local/bin/shop.
 set -euo pipefail
 cd /
+umask 022 # the web server must be able to read what an update writes
 APP=/opt/shop CONF=/etc/shop DATA=/var/lib/shop BACKUPS=/var/backups/shop ENV=/etc/shop/server.env
 NODE_LINE=24
 say() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -42,6 +43,7 @@ web() { # the web server, the lock on the shop and the front page
   fi
   rm -rf "$old"
   cp -r $APP/website/public/* /var/www/front/
+  chmod -R u=rwX,go=rX /var/www/front
   systemctl reload-or-restart caddy
 }
 
@@ -56,14 +58,14 @@ healthy() { # running for three seconds in a row: a program that cannot start is
   return 1
 }
 
-backup() {
+backup() ( # in round brackets, so that the umask ends with it
   local name; name=$BACKUPS/$(date +%Y-%m-%d_%H%M%S)
   install -d -m 700 $BACKUPS; umask 077
   runuser -u postgres -- pg_dump -Fc shop > "$name.dump.part"; mv "$name.dump.part" "$name.dump"
   tar -czf "$name.files.tar.gz" -C / "${DATA#/}/uploads" "${CONF#/}"
   find $BACKUPS -type f -mtime +14 -delete
   echo "Backup: $name.dump and $name.files.tar.gz"
-}
+)
 
 case ${1:-help} in
   update)
@@ -79,6 +81,8 @@ case ${1:-help} in
       as_shop env PATH=/usr/local/bin:/usr/bin:/bin npm ci --prefix $APP/$part $only --no-audit --no-fund --loglevel=error
       [ $part = server ] || as_shop env PATH=/usr/local/bin:/usr/bin:/bin npm run build --prefix $APP/$part
     done
+    # Repairs files of an older version of this command, which left them readable for their owner only
+    chmod -R u=rwX,go=rX $APP/website $APP/database $APP/server/db $APP/client/dist $APP/admin/dist
     say "Starting"
     install -m 755 $APP/deploy/shop.sh /usr/local/bin/shop
     install -m 644 $APP/deploy/systemd/* /etc/systemd/system/
