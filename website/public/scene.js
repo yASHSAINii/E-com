@@ -1,189 +1,204 @@
-// The drone on the front page is an illusion: only flat lines. Each line is pushed up where the shape is high
-// and drawn thicker on the side away from the light. Below that: the round cursor with its tail of pixels.
+// The particles on the front page. Every model from models.js becomes a cloud of points on its surface: lit, turning in 3D,
+// and blown apart into the next model while the page scrolls. A section says where its model goes with <div class="stage" data-model="...">.
 (() => {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
-  const mouse = { x: innerWidth / 2, y: innerHeight / 2, in: false };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, small = innerWidth < 800;
+  const COUNT = small ? 70000 : 170000, DUST = small ? 45 : 120, WASH = small ? 500 : 1400;
+  const canvas = document.getElementById('scene'), gl = canvas.getContext('webgl2', { alpha: true, antialias: false, powerPreference: 'high-performance' });
+  if (!gl) { document.documentElement.classList.add('flat'); return; } // the style sheet shows pictures instead
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), smooth = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
-  // ---- Shapes: N x N heights, 0 = flat, 1 = high. Coordinates run from -1 to 1 ----
-  const N = 320;
-  function shape(paint, blur) {
-    const c = document.createElement('canvas'); c.width = c.height = N;
-    const g = c.getContext('2d', { willReadFrequently: true });
-    g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.scale(N / 2, N / 2);
-    g.lineCap = g.lineJoin = 'round';
-    paint(g, (h) => { const v = Math.round(h * 255); return `rgb(${v},${v},${v})`; });
-    const px = g.getImageData(0, 0, N, N).data;
-    let a = Float32Array.from({ length: N * N }, (_, i) => px[i * 4] / 255);
-    for (let pass = 0; pass < 2; pass++) for (const step of [1, N]) { // soft edges, so that the lines can climb
-      const b = new Float32Array(N * N);
-      for (let i = 0; i < a.length; i++) { let s = 0, n = 0; for (let k = -blur; k <= blur; k++) { const j = i + k * step; if (j >= 0 && j < a.length) { s += a[j]; n++; } } b[i] = s / n; }
-      a = b;
-    }
-    return a;
-  }
-  const disc = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-  const line = (g, w, ...p) => { g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke(); };
-  const slab = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, r); g.fill(); };
-  function dome(g, tone, x, y, r, low, high) { // a round top
-    const d = g.createRadialGradient(x, y, 0, x, y, r);
-    for (let i = 0; i <= 8; i++) d.addColorStop(i / 8, tone(low + (high - low) * Math.sqrt(1 - (i / 8) ** 2)));
-    g.fillStyle = d; disc(g, x, y, r);
-  }
-  const ROTORS = [[-0.6, -0.56], [0.6, -0.56], [-0.6, 0.56], [0.6, 0.56]], REACH = 0.36;
-
-  const drone = shape((g, tone) => {
-    g.strokeStyle = tone(0.42); for (const [x, y] of ROTORS) line(g, 0.1, 0, y * 0.28, x, y);
-    g.fillStyle = tone(0.62); slab(g, 0, 0, 0.46, 0.82, 0.16);
-    g.fillStyle = tone(0.88); slab(g, 0, -0.03, 0.3, 0.5, 0.1);
-    dome(g, tone, 0, 0.44, 0.12, 0.45, 0.95);
-    for (const [x, y] of ROTORS) dome(g, tone, x, y, 0.1, 0.5, 0.95);
-  }, 2);
-  const cells = shape((g, tone) => { // four 18650 cells side by side
-    for (let i = 0; i < 4; i++) {
-      const x = -0.63 + i * 0.42, r = 0.185, d = g.createLinearGradient(x - r, 0, x + r, 0);
-      for (let k = 0; k <= 12; k++) d.addColorStop(k / 12, tone(0.08 + 0.87 * Math.sqrt(Math.max(0, 1 - (k / 6 - 1) ** 2))));
-      g.fillStyle = d; g.fillRect(x - r, -0.68, r * 2, 1.4);
-      const cap = g.createLinearGradient(x - 0.075, 0, x + 0.075, 0);
-      for (let k = 0; k <= 6; k++) cap.addColorStop(k / 6, tone(0.1 + 0.5 * Math.sqrt(Math.max(0, 1 - (k / 3 - 1) ** 2))));
-      g.fillStyle = cap; g.fillRect(x - 0.075, -0.77, 0.15, 0.1);
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x - r, -0.55, r * 2, 0.035);
-    }
-  }, 1);
-  const parts = shape((g, tone) => { // propeller, motor, arm, screws
-    g.save(); g.translate(-0.08, -0.36); g.rotate(-0.42);
-    for (const turn of [0, Math.PI]) { g.save(); g.rotate(turn); const d = g.createLinearGradient(0, -0.11, 0, 0.1); d.addColorStop(0, tone(0.18)); d.addColorStop(0.35, tone(0.7)); d.addColorStop(1, tone(0.25)); g.fillStyle = d;
-      g.beginPath(); g.moveTo(0, -0.05); g.bezierCurveTo(0.25, -0.17, 0.55, -0.15, 0.84, -0.03); g.quadraticCurveTo(0.88, 0.02, 0.8, 0.045); g.bezierCurveTo(0.5, 0.09, 0.2, 0.08, 0, 0.05); g.fill(); g.restore(); }
-    dome(g, tone, 0, 0, 0.11, 0.6, 0.95); g.fillStyle = tone(0.2); disc(g, 0, 0, 0.035); g.restore();
-    g.fillStyle = tone(0.45); disc(g, 0.44, 0.38, 0.33); g.fillStyle = tone(0.8); disc(g, 0.44, 0.38, 0.26); g.fillStyle = tone(0.5); disc(g, 0.44, 0.38, 0.17); dome(g, tone, 0.44, 0.38, 0.09, 0.7, 1);
-    g.strokeStyle = tone(0.55); line(g, 0.13, -0.72, 0.72, -0.16, 0.28); g.fillStyle = tone(0.75); disc(g, -0.72, 0.72, 0.12); disc(g, -0.16, 0.28, 0.1); g.fillStyle = tone(0.1); disc(g, -0.72, 0.72, 0.05); disc(g, -0.16, 0.28, 0.04);
-    for (const [x, y] of [[-0.72, 0.18], [0.72, -0.12], [0.02, 0.8]]) { dome(g, tone, x, y, 0.075, 0.5, 0.75); g.fillStyle = tone(0.15); slab(g, x, y, 0.09, 0.022, 0.01); }
-  }, 1);
-  function at(map, u, v) { // height between the stored points
-    const x = (u + 1) * 0.5 * (N - 1), y = (v + 1) * 0.5 * (N - 1);
-    if (x < 0 || y < 0 || x >= N - 1 || y >= N - 1) return 0;
-    const i = x | 0, j = y | 0, a = x - i, b = y - j, k = j * N + i;
-    return (map[k] * (1 - a) + map[k + 1] * a) * (1 - b) + (map[k + N] * (1 - a) + map[k + N + 1] * a) * b;
-  }
-  let spin = 0.5;
-  function flying(u, v) { // the drone, with propellers that turn
-    let h = at(drone, u, v);
-    for (let i = 0; i < 4; i++) {
-      const dx = u - ROTORS[i][0], dy = v - ROTORS[i][1], r = Math.hypot(dx, dy);
-      if (r > REACH + 0.03) continue;
-      const rim = Math.exp(-(((r - REACH + 0.02) / 0.018) ** 2)) * 0.42, across = Math.abs(Math.sin(Math.atan2(dy, dx) - spin * (i === 0 || i === 3 ? 1 : -1))) * r;
-      h = Math.max(h, rim, r < REACH - 0.03 ? 0.74 * Math.exp(-((across / 0.04) ** 2)) : 0, 0.16 * smooth((REACH - r) * 12));
-    }
-    return h;
-  }
-
-  // ---- One pose per section. x: place on the screen, size: of the short side, turn: in radians ----
-  const POSES = { hero: { x: 0.74, size: 0.31, turn: -0.35, map: 'drone' }, drones: { x: 0.26, size: 0.32, turn: 0.6, map: 'drone' }, batteries: { x: 0.74, size: 0.31, turn: -0.2, map: 'cells' },
-    parts: { x: 0.26, size: 0.33, turn: 0.1, map: 'parts' }, contact: { x: 0.74, size: 0.26, turn: 0.35, map: 'drone' }, end: { x: 0.74, size: 0.24, turn: 0.5, map: 'drone' } };
-  const MAPS = { drone: flying, cells: (u, v) => at(cells, u, v), parts: (u, v) => at(parts, u, v) };
-  const stops = [...document.querySelectorAll('[data-pose]')].map((el) => ({ el, pose: POSES[el.dataset.pose] }));
-  const canvas = document.getElementById('scene'), g = canvas.getContext('2d');
-  let W, H, narrow, from = 0, to = 0, mix = 0, eased = 0, mx = 0, my = 0, near = 0, rise = still ? 1 : 0;
-
-  function size() {
-    W = innerWidth; H = canvas.clientHeight; narrow = W < 800;
-    const d = Math.min(devicePixelRatio || 1, 2); canvas.width = W * d; canvas.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
-    aim(); if (still) { eased = from + mix; draw(); }
-  }
-  function aim() {
-    const tops = stops.map(({ el }) => { const r = el.getBoundingClientRect(); return r.top + Math.min(r.height, innerHeight) / 2 - innerHeight / 2; });
-    from = Math.max(0, tops.findLastIndex((v) => v <= 0)); to = Math.min(from + 1, stops.length - 1);
-    mix = to === from ? 0 : smooth((-tops[from] / (tops[to] - tops[from]) - 0.15) / 0.7);
-  }
-
-  function draw() {
-    const i = Math.min(Math.floor(eased), stops.length - 1), t = eased - i, a = stops[i].pose, b = stops[Math.min(i + 1, stops.length - 1)].pose;
-    const lerp = (k) => a[k] + (b[k] - a[k]) * t, short = Math.min(W * 0.65, H * 1.25);
-    const cx = narrow ? W / 2 : lerp('x') * W, cy = narrow ? H * 0.33 : H * 0.53, half = lerp('size') * (narrow ? W * 1.32 : short);
-    const turn = lerp('turn') + mx * 0.22, cos = Math.cos(turn) / half, sin = Math.sin(turn) / half, squash = 1.28; // seen a little from the side
-    const A = MAPS[a.map], B = MAPS[b.map], same = A === B, lift = half * 0.21 * rise, gap = narrow ? 4 : clamp(H / 150, 4.5, 8), step = 3;
-    const count = Math.ceil(W / step) + 2, reach = half * 1.45, px = mouse.x, py = mouse.y, ball = narrow ? 0 : 95;
-    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineJoin = 'round';
-    const hs = new Float32Array(count), ys = new Float32Array(count);
-    for (let y0 = gap; y0 < H + lift; y0 += gap) {
-      let raised = false; const dy = (y0 - cy + my * 14) * squash;
-      for (let k = 0; k < count; k++) {
-        const x = k * step, dx = x - cx + mx * 14; let h = 0;
-        if (Math.abs(dx) < reach && Math.abs(dy) < reach) { const u = dx * cos + dy * sin, v = dy * cos - dx * sin; h = same ? A(u, v) : A(u, v) * (1 - t) + B(u, v) * t; }
-        if (near > 0.01) { const q = ((x - px) ** 2 + ((y0 - py) * 1.1) ** 2) / (ball * ball); if (q < 1) h += near * 0.42 * (1 - q) ** 2; }
-        if (h > 0.004) raised = true;
-        hs[k] = h; ys[k] = y0 - h * lift;
-      }
-      if (!raised) { g.strokeStyle = '#d3d9d0'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, y0); g.lineTo(W, y0); g.stroke(); continue; }
-      g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, y0); for (let k = 0; k < count; k++) g.lineTo(k * step, ys[k]); g.lineTo(W, y0); g.fill(); // hides what lies behind
-      const pen = [new Path2D(), new Path2D(), new Path2D(), new Path2D()]; let last = -1;
-      for (let k = 1; k < count; k++) {
-        const slope = (hs[k - 1] - hs[k]) * lift / step, kind = hs[k] < 0.02 && hs[k - 1] < 0.02 ? 0 : slope > 0.42 ? 3 : slope > 0.1 ? 2 : 1;
-        if (kind !== last) { pen[kind].moveTo((k - 1) * step, ys[k - 1]); last = kind; }
-        pen[kind].lineTo(k * step, ys[k]);
-      }
-      [['#d3d9d0', 0.8], ['#435c33', 1], ['#26331f', 1.6], ['#12181b', 2.4]].forEach(([color, width], n) => { g.strokeStyle = color; g.lineWidth = width; g.stroke(pen[n]); });
-    }
-    // The lines fade to white where the words are
-    const fade = (x0, y0, x1, y1, ...s) => { const f = g.createLinearGradient(x0, y0, x1, y1); s.forEach(([p, o]) => f.addColorStop(clamp(p), `rgba(255,255,255,${o})`)); g.fillStyle = f; g.fillRect(0, 0, W, H); };
-    if (narrow) fade(0, 0, 0, H, [0, 1], [0.14, 0], [0.5, 0], [0.6, 1]);
-    else {
-      const c = cx / W, w = (half * 1.2) / W;
-      fade(0, 0, W, 0, [0, c - w > 0.06 ? 1 : 0], [c - w - 0.05, c - w > 0.06 ? 1 : 0], [c - w + 0.09, 0], [c + w - 0.09, 0], [c + w + 0.05, c + w < 0.94 ? 1 : 0], [1, c + w < 0.94 ? 1 : 0]);
-      fade(0, 0, 0, H, [0, 1], [0.13, 0], [0.88, 0], [1, 0.9]);
-    }
-  }
-
-  addEventListener('scroll', () => { aim(); if (still) { eased = from + mix; draw(); } }, { passive: true });
-  addEventListener('resize', size);
-  size(); eased = from + mix;
-
-  // ---- Round cursor with a tail of pixels, baby pink turning light blue. Only with a real mouse ----
-  const round = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const tail = document.getElementById('tail'), p = tail.getContext('2d'), ring = document.getElementById('ring'), CELL = 9, LIFE = 1000;
-  const PINK = [255, 182, 211], BLUE = [150, 214, 250], pixels = new Map();
-  let scale = 1, onLink = false, down = false, dirty = false;
-  const drop = (x, y, now) => { // a loose cluster of squares on a grid
-    const i = Math.floor(x / CELL), j = Math.floor(y / CELL);
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if ((!a && !b) || Math.random() < (a && b ? 0.16 : 0.5)) pixels.set(`${i + a},${j + b}`, { i: i + a, j: j + b, born: now - (a || b ? Math.random() * 260 : 0) });
+  // grain: bigger points for a model with a lot of surface, turn: around the upright axis, tilt: seen from above, sway: how far it turns back and forth, y: moves it up
+  const MODELS = {
+    camera: { make: Models.cameraDrone, turn: -0.55, tilt: 0.42, sway: 0.3, fly: 1, y: 0.05, rotors: [[-0.7, -0.5], [0.7, -0.5], [-0.7, 0.5], [0.7, 0.5]] },
+    fpv: { make: Models.fpvDrone, turn: 0.6, tilt: 0.5, sway: 0.35, fly: 1, y: -0.05, rotors: [[-0.53, -0.5], [0.53, -0.5], [-0.53, 0.5], [0.53, 0.5]] },
+    batteries: { make: Models.batteries, turn: -0.5, tilt: 0.38, sway: 0.4, fly: 0, y: 0, grain: 1.4 },
+    parts: { make: Models.parts, turn: 0.25, tilt: 0.42, sway: 0.4, fly: 0, y: 0 },
   };
-  if (round) {
-    const fit = () => { tail.width = innerWidth; tail.height = innerHeight; }; fit(); addEventListener('resize', fit);
-    addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
-      const now = performance.now(), dx = e.clientX - mouse.x, dy = e.clientY - mouse.y, n = mouse.in && !still ? Math.ceil(Math.hypot(dx, dy) / CELL) : 0;
-      for (let k = 1; k <= Math.min(n, 160); k++) drop(mouse.x + (dx * k) / n, mouse.y + (dy * k) / n, now);
-      mouse.x = e.clientX; mouse.y = e.clientY; mouse.in = true;
-      document.documentElement.classList.add('round-cursor'); onLink = !!e.target.closest?.('a, button');
-      if (still) ring.style.transform = `translate(${mouse.x}px, ${mouse.y}px)`;
-    });
-    addEventListener('scroll', () => { if (mouse.in) onLink = !!document.elementFromPoint(mouse.x, mouse.y)?.closest('a, button'); }, { passive: true });
-    addEventListener('pointerdown', () => { down = true; }); addEventListener('pointerup', () => { down = false; });
-    document.documentElement.addEventListener('pointerleave', () => { mouse.in = false; document.documentElement.classList.remove('round-cursor'); });
-  }
-  function cursor(now) {
-    scale += ((down ? 0.75 : onLink ? 1.6 : 1) - scale) * 0.25;
-    ring.style.transform = `translate(${mouse.x}px, ${mouse.y}px) scale(${scale})`;
-    if (!pixels.size && !dirty) return;
-    p.clearRect(0, 0, tail.width, tail.height); dirty = pixels.size > 0;
-    for (const [key, c] of pixels) {
-      const age = (now - c.born) / LIFE;
-      if (age >= 1) { pixels.delete(key); continue; }
-      const m = smooth((age - 0.12) / 0.7), s = Math.ceil(CELL * (age < 0.6 ? 1 : 1 - (age - 0.6) / 0.4) / 3) * 3; // shrinks in steps, like pixels do
-      p.fillStyle = `rgb(${PINK.map((v, k) => Math.round(v + (BLUE[k] - v) * m))})`;
-      p.fillRect(c.i * CELL + (CELL - s) / 2, c.j * CELL + (CELL - s) / 2, s, s);
+
+  // ---- Points spread evenly over the surface of a model: position, normal, colour, spin (centre x and z, direction) ----
+  const FLOATS = 12;
+  function scatter(parts) {
+    let total = 0; const sums = [], where = [];
+    parts.forEach((part, k) => { for (let i = 0; i < part.p.length; i += 9) {
+      const p = part.p, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2];
+      total += Math.hypot(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx) * (part.weight ?? 1); sums.push(total); where.push(k, i);
+    } });
+    const colors = parts.map((part) => [1, 3, 5].map((i) => (parseInt(part.color.slice(i, i + 2), 16) / 255) ** 2.2)), out = new Float32Array(COUNT * FLOATS);
+    for (let n = 0; n < COUNT; n++) {
+      const target = Math.random() * total; let lo = 0, hi = sums.length - 1;
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (sums[mid] < target) lo = mid + 1; else hi = mid; }
+      const k = where[lo * 2], i = where[lo * 2 + 1], part = parts[k], o = n * FLOATS;
+      let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      for (let c = 0; c < 3; c++) {
+        out[o + c] = part.p[i + c] * (1 - u - v) + part.p[i + 3 + c] * u + part.p[i + 6 + c] * v;
+        out[o + 3 + c] = part.n[i + c] * (1 - u - v) + part.n[i + 3 + c] * u + part.n[i + 6 + c] * v;
+        out[o + 6 + c] = colors[k][c] + (part.metal ? 2 : 0); // above 2: metal, which shines
+        out[o + 9 + c] = part.spin ? part.spin[c] : 0;
+      }
     }
+    return out;
   }
 
-  if (still) return;
-  let last = performance.now();
+  // ---- Shaders ----
+  const COMMON = `#version 300 es
+    precision highp float;
+    uniform vec2 uView; uniform vec3 uPlace; uniform mat3 uRot; uniform float uTime, uDpr;
+    const float FAR = 4.6;
+    vec4 project(vec3 p, out float near) { // perspective around the place of the model on the screen
+      near = FAR / (FAR - p.z); vec2 px = uPlace.xy + vec2(p.x, -p.y) * uPlace.z * near;
+      return vec4(px.x / uView.x * 2. - 1., 1. - px.y / uView.y * 2., clamp(-p.z / 4., -.99, .99), 1.);
+    }`;
+  const SOLID = [`${COMMON}
+    layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol; layout(location=3) in vec3 aSpin;
+    layout(location=4) in vec3 bPos; layout(location=5) in vec3 bNor; layout(location=6) in vec3 bCol; layout(location=7) in vec3 bSpin;
+    layout(location=8) in vec4 aRnd;
+    uniform float uMix, uIntro, uSize; uniform vec3 uMouse;
+    out vec3 vColor;
+    void turn(inout vec3 p, inout vec3 n, vec3 s) { // propellers: each point trails a little behind, which blurs the blade
+      if (s.z == 0.) return;
+      float a = s.z * (uTime * 17. - aRnd.y * .34), c = cos(a), d = sin(a); mat2 r = mat2(c, d, -d, c);
+      p.xz = r * (p.xz - s.xy) + s.xy; n.xz = r * n.xz;
+    }
+    vec3 flow(vec3 p) { // swirling air
+      vec3 q = p * 2.1 + vec3(0., uTime * .25, 0.);
+      return vec3(sin(q.y * 1.7 + q.z) + cos(q.z * 2.3), sin(q.z * 1.9 + q.x) + cos(q.x * 2.1), sin(q.x * 1.8 + q.y) + cos(q.y * 2.2)) * .5;
+    }
+    void main() {
+      vec3 p = aPos, n = aNor, p2 = bPos, n2 = bNor; turn(p, n, aSpin); turn(p2, n2, bSpin);
+      float m = smoothstep(aRnd.x * .45, aRnd.x * .45 + .55, uMix), loose = sin(m * 3.14159);
+      float bladed = m < .5 ? aSpin.z : bSpin.z;
+      p = mix(p, p2, m); n = normalize(mix(n, n2, m) + 1e-4);
+      vec3 col = mix(aCol, bCol, step(.5, m)); float metal = step(1.9, col.r); col -= 2. * metal;
+      float start = 1. - smoothstep(aRnd.x * .5, aRnd.x * .5 + .5, uIntro); loose = max(loose, start);
+      vec3 away = vec3(aRnd.y - .5, aRnd.z - .5, aRnd.w - .5) * 2.;
+      p += (flow(p + away * .3) * .42 + away * .5) * loose * (.5 + aRnd.w);
+      float shed = step(.985, aRnd.w), life = fract(uTime * (.09 + aRnd.y * .1) + aRnd.z); // a few always come off
+      p += shed * (n * .5 + flow(p) * .28) * life * life;
+      p = uRot * p; n = uRot * n;
+      vec3 eye = normalize(vec3(0., 0., FAR) - p);
+      float front = dot(n, eye); if (bladed != 0.) { n *= sign(front); front = abs(front); }
+      float near; gl_Position = project(p, near);
+      vec2 px = uPlace.xy + vec2(p.x, -p.y) * uPlace.z * near, d = px - uMouse.xy; // the pointer pushes the air aside
+      float reach = uPlace.z * .3, push = uMouse.z * exp(-dot(d, d) / (reach * reach)) * step(.55, aRnd.z) * aRnd.y;
+      px += normalize(d + .01) * push * reach * .55; gl_Position.xy = vec2(px.x / uView.x * 2. - 1., 1. - px.y / uView.y * 2.);
+      if (front < 0. && loose < .05 && push < .02 && shed < .5) gl_Position = vec4(2., 2., 2., 1.); // the far side is hidden
+      // Light: a warm lamp up on the left, the sky, light from the floor and a bright rim
+      vec3 lamp = normalize(vec3(-.55, .8, .62)), half_ = normalize(lamp + eye);
+      float key = max(dot(n, lamp), 0.), sky = n.y * .5 + .5, rim = pow(1. - clamp(front, 0., 1.), 3.);
+      float shine = pow(max(dot(n, half_), 0.), mix(26., 60., metal)) * mix(.35, 1.1, metal);
+      vec3 lit = col * (key * vec3(2.2, 2.12, 2.) + sky * vec3(.62, .7, .8) + .16) + shine * vec3(1., .97, .92) + rim * mix(.1, .3, metal) * vec3(.8, .95, 1.);
+      lit = mix(lit, col * 1.5 + .06, loose * .6); lit = lit / (1. + lit * .35);
+      vColor = pow(lit, vec3(1. / 2.2)) * (.94 + aRnd.y * .12);
+      gl_PointSize = uSize * near * near * (.75 + aRnd.w * .5) * (1. - shed * life * .8) * (1. - loose * .25) * uDpr;
+    }`, `#version 300 es
+    precision mediump float; in vec3 vColor; out vec4 color;
+    void main() { vec2 q = gl_PointCoord - .5; if (dot(q, q) > .25) discard; color = vec4(vColor, 1.); }`];
+  // Dust in the air, out of focus when far from the middle, and the wind below the propellers
+  const AIR = [`${COMMON}
+    layout(location=0) in vec4 aRnd; layout(location=1) in vec3 aWash;
+    uniform float uFly, uScroll; out vec4 vColor; out float vSoft;
+    void main() {
+      if (aWash.z > 0.) {
+        float life = fract(uTime * (.35 + aRnd.x * .4) + aRnd.y), a = aRnd.z * 6.283 + life * 2.5, r = sqrt(aRnd.w) * .36 * (1. + life * .7);
+        vec3 p = uRot * vec3(aWash.x + cos(a) * r, .1 - life * 1.15, aWash.y + sin(a) * r); float near;
+        gl_Position = project(p, near); gl_PointSize = (1.3 + aRnd.x * 1.4) * near * uDpr; vSoft = .1;
+        vColor = vec4(.3, .4, .25, uFly * .5 * smoothstep(0., .15, life) * (1. - life)); return;
+      }
+      float z = aRnd.z * 2. - 1.; vec2 q = fract(aRnd.xy + vec2(sin(uTime * .11 + aRnd.w * 9.) * .02, -uTime * .006 * (1. + aRnd.w) - uScroll * (.12 + .3 * aRnd.z)));
+      gl_Position = vec4(q.x * 2. - 1., 1. - q.y * 2., .98, 1.); float blur = abs(z);
+      gl_PointSize = (2. + blur * blur * 15.) * uDpr; vSoft = blur; vColor = vec4(.3, .42, .24, mix(.3, .05, blur));
+    }`, `#version 300 es
+    precision mediump float; in vec4 vColor; in float vSoft; out vec4 color;
+    void main() { float d = length(gl_PointCoord - .5) * 2., a = vColor.a * (1. - smoothstep(.75 - vSoft * .5, 1., d)); color = vec4(vColor.rgb * a, a); }`];
+  function program([vertex, fragment]) {
+    const p = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(p, s); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) || 'shader');
+    const names = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); names[name] = gl.getUniformLocation(p, name); }
+    return { p, u: names };
+  }
+
+  let solid, air, buffers, pairs, rnd, airVao;
+  const points = {}; // the points of each model, made when it is first needed
+  const buffer = (data) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  const attribute = (slot, size, stride = 0, offset = 0) => { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, stride * 4, offset * 4); };
+  function setup() {
+    solid = program(SOLID); air = program(AIR); buffers = {}; pairs = {};
+    rnd = buffer(Float32Array.from({ length: COUNT * 4 }, Math.random));
+    airVao = gl.createVertexArray(); gl.bindVertexArray(airVao); buffer(Float32Array.from({ length: (DUST + WASH) * 4 }, Math.random)); attribute(0, 4);
+    gl.bindVertexArray(null);
+  }
+  const washBuffers = {};
+  function wash(name) { // which propeller each bit of wind belongs to
+    if (washBuffers[name]) return washBuffers[name];
+    const data = new Float32Array((DUST + WASH) * 3), r = MODELS[name].rotors;
+    for (let i = DUST; i < DUST + WASH; i++) data.set([...r[i % r.length], 1], i * 3);
+    return (washBuffers[name] = buffer(data));
+  }
+  function load(name) { return (buffers[name] ??= buffer((points[name] ??= scatter(MODELS[name].make())))); }
+  function pair(a, b) { // both models side by side, so that the graphics card can blend them
+    const key = `${a} ${b}`; if (pairs[key]) return pairs[key];
+    const bufs = [load(a), load(b)], vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    bufs.forEach((buf, k) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); for (let i = 0; i < 4; i++) attribute(k * 4 + i, 3, FLOATS, i * 3); });
+    gl.bindBuffer(gl.ARRAY_BUFFER, rnd); attribute(8, 4); gl.bindVertexArray(null);
+    return (pairs[key] = vao);
+  }
+  try { setup(); } catch (e) { console.error(e); document.documentElement.classList.add('flat'); return; }
+
+  // ---- Where the page is ----
+  const stages = [...document.querySelectorAll('.stage')].map((el) => ({ el, name: el.dataset.model })), last = stages.length - 1, end = document.getElementById('privacy');
+  const mouse = { x: 0, y: 0, on: 0, px: 0, py: 0, force: 0 };
+  let W, H, dpr, intro = still ? 1 : 0, time = 0, from = 0, mix = 0, lookX = 0, lookY = 0;
+  function size() {
+    W = canvas.clientWidth; H = canvas.clientHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  }
+  function draw(dt) {
+    const rects = stages.map(({ el }) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, half: Math.min(r.width, r.height * 1.25) / 2 }; });
+    const middle = innerHeight / 2; from = Math.max(0, rects.findLastIndex((r) => r.y <= middle)); const to = Math.min(last, from + 1);
+    const way = to === from ? 0 : clamp((middle - rects[from].y) / (rects[to].y - rects[from].y)); // 0 at this stage, 1 at the next
+    const goal = smooth((way - 0.28) / 0.44), A = rects[from], B = rects[to], a = MODELS[stages[from].name], b = MODELS[stages[to].name];
+    mix = goal; const lerp = (x, y) => x + (y - x) * mix;
+    const ease = 1 - Math.exp(-dt * 4); lookX += (mouse.on * (mouse.x / W - 0.5) - lookX) * ease; lookY += (mouse.on * (mouse.y / H - 0.5) - lookY) * ease;
+    mouse.px += (mouse.x - mouse.px) * (1 - Math.exp(-dt * 9)); mouse.py += (mouse.y - mouse.py) * (1 - Math.exp(-dt * 9)); mouse.force += (mouse.on - mouse.force) * ease;
+    const fly = lerp(a.fly, b.fly), half = lerp(A.half, B.half) * 0.86;
+    const yaw = lerp(a.turn, b.turn) + Math.sin(time * 0.35) * lerp(a.sway, b.sway) + lookX * 0.9, pitch = lerp(a.tilt, b.tilt) + lookY * 0.5 + Math.sin(time * 0.9) * 0.03 * fly, roll = Math.sin(time * 0.7) * 0.045 * fly;
+    const place = [lerp(A.x, B.x), lerp(A.y, B.y) - (lerp(a.y, b.y) + Math.sin(time * 1.1) * 0.03 * fly) * half, half];
+    const [sy, cy, sx, cx, sz, cz] = [Math.sin(yaw), Math.cos(yaw), Math.sin(pitch), Math.cos(pitch), Math.sin(roll), Math.cos(roll)];
+    const rot = [cz * cy, sz * cy * cx + sy * sx, sz * cy * sx - sy * cx, -sz, cz * cx, cz * sx, cz * sy, sz * sy * cx - cy * sx, sz * sy * sx + cy * cx]; // roll, then yaw, then pitch; column by column
+
+    gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const common = ({ p, u }) => { gl.useProgram(p); gl.uniform2f(u.uView, W, H); gl.uniform3f(u.uPlace, ...place); gl.uniformMatrix3fv(u.uRot, false, rot); gl.uniform1f(u.uTime, time); gl.uniform1f(u.uDpr, dpr); };
+    if (place[1] > -half * 1.6 && place[1] < H + half * 1.6) {
+      gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); common(solid);
+      gl.uniform1f(solid.u.uMix, stages[from].name === stages[to].name ? 0 : mix); gl.uniform1f(solid.u.uIntro, intro);
+      gl.uniform1f(solid.u.uSize, clamp((half / 300) * Math.sqrt(170000 / COUNT) * 2.15, 1.2, 4) * lerp(a.grain ?? 1, b.grain ?? 1)); gl.uniform3f(solid.u.uMouse, mouse.px, mouse.py, mouse.force);
+      gl.bindVertexArray(pair(stages[from].name, stages[to].name)); gl.drawArrays(gl.POINTS, 0, COUNT);
+    }
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); common(air);
+    const flyer = a.rotors && (mix < 0.5 || !b.rotors) ? stages[from].name : b.rotors ? stages[to].name : null;
+    gl.uniform1f(air.u.uFly, flyer ? Math.max(0, fly * 2 - 1) * intro : 0); gl.uniform1f(air.u.uScroll, scrollY / H); gl.bindVertexArray(airVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, wash(flyer ?? 'camera')); attribute(1, 3);
+    gl.drawArrays(gl.POINTS, 0, DUST + (flyer ? WASH : 0)); gl.bindVertexArray(null); gl.depthMask(true);
+  }
+
+  // ---- Running ----
+  let lost = false, before = 0, queued = false;
+  const redraw = () => { if (!still || queued || lost) return; queued = true; requestAnimationFrame(() => { queued = false; draw(1); }); };
+  size(); addEventListener('resize', () => { size(); redraw(); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  canvas.addEventListener('webglcontextrestored', () => { for (const k in washBuffers) delete washBuffers[k]; setup(); lost = false; redraw(); });
+  if (still) { time = 1; draw(1); addEventListener('scroll', redraw, { passive: true }); return; }
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    addEventListener('pointermove', (e) => { if (!mouse.on) { mouse.px = e.clientX; mouse.py = e.clientY; } mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = 1; }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', () => { mouse.on = 0; });
+  }
   requestAnimationFrame(function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000), ease = 1 - Math.exp(-dt * 6); last = now;
-    eased += (from + mix - eased) * ease; rise += (1 - rise) * (1 - Math.exp(-dt * 2.2)); spin += dt * 5;
-    mx += ((round ? (mouse.x / W) * 2 - 1 : Math.sin(now / 2600) * 0.6) - mx) * ease * 0.7; my += ((round ? (mouse.y / H) * 2 - 1 : 0) - my) * ease * 0.7;
-    near += ((round && mouse.in ? 1 : 0) - near) * ease;
-    if (stops.at(-1).el.getBoundingClientRect().top > 0) draw(); // hidden behind the privacy policy otherwise
-    cursor(now); requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - (before || now)) / 1000); before = now;
+    if (!lost && end.getBoundingClientRect().top > 0) { time += dt; intro = Math.min(1, intro + dt / 1.9); draw(dt); } // hidden behind the privacy policy otherwise
+    requestAnimationFrame(frame);
   });
+  // The other models are worked out while nothing else is going on
+  const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 300)), rest = stages.map((s) => s.name);
+  idle(function next() { const name = rest.shift(); if (!name) return; if (!lost) load(name); idle(next); });
 })();

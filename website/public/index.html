@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prahar Drones | Drones, batteries and parts</title>
-<meta name="description" content="Prahar Drones sells drones, batteries and drone parts from Yamunanagar, Haryana.">
+<meta name="description" content="Prahar Drones sells drones, batteries, cells and drone parts.">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="logo.png">
 <style>
@@ -16,7 +16,7 @@ body { margin: 0; font: 18px/1.6 Archivo, system-ui, sans-serif; color: var(--te
 #scene { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; }
 a { color: var(--green); }
 a:focus-visible { outline: 2px solid var(--green); outline-offset: 5px; border-radius: 3px; }
-.in { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+.in { width: 100%; max-width: 1400px; margin: 0 auto; padding: 0 28px; }
 header { position: fixed; inset: 0 0 auto; z-index: 5; background: linear-gradient(var(--bg) 20%, transparent); }
 header .in { display: flex; align-items: center; gap: 26px; padding-block: 16px 30px; }
 header img { height: 58px; width: auto; display: block; }
@@ -34,65 +34,96 @@ h1 { font-size: clamp(38px, 4.9vw, 70px); } h2 { font-size: clamp(34px, 4.4vw, 6
 section { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding-block: 110px; }
 .words { max-width: 500px; } .hero .words { max-width: 610px; }
 .words p { color: var(--muted); font-size: 20px; margin: 0 0 30px; max-width: 27em; }
-.right .words { margin-left: auto; }
+/* The particles gather where the stage is */
+.beside { display: grid; grid-template-columns: 1.05fr 1fr; gap: 40px; align-items: center; } .stage { height: min(66vh, 620px); }
+.shelf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.05fr); gap: 48px; align-items: center; } .left .shelf { grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); } .left .cards { order: -1; }
+.shelf .stage { height: min(44vh, 400px); margin: 0 -28px 12px; } .shelf h2 { font-size: clamp(32px, 3.2vw, 46px); margin-bottom: 14px; } .shelf .words p { font-size: 18px; margin-bottom: 16px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; list-style: none; margin: 0; padding: 0; }
+.card { display: flex; flex-direction: column; height: 100%; background: #fff; color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.card:hover { transform: translateY(-4px); border-color: var(--green); box-shadow: 0 14px 30px -18px rgb(28 45 18 / .5); }
+.card .picture { aspect-ratio: 4 / 3; background: #f3f5f1; display: grid; place-items: center; overflow: hidden; } .card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s; } .card:hover img { transform: scale(1.04); }
+.card .picture img.logo { width: 38%; height: auto; opacity: .3; }
+.card .about { padding: 13px 16px 15px; display: flex; flex-direction: column; gap: 3px; flex: 1; line-height: 1.35; } .card strong { font-weight: 680; font-size: 17px; overflow-wrap: anywhere; }
+.card small { color: var(--muted); font-size: 14.5px; } .card .price { font-weight: 650; color: var(--green); margin-top: auto; padding-top: 4px; } .card s { color: var(--muted); font-weight: 400; margin-left: 6px; }
 .go { display: inline-flex; align-items: center; gap: 14px; font-weight: 650; font-size: 19px; text-decoration: none; padding: 8px 0; }
 .go::after { content: ""; width: 34px; height: 2px; background: currentColor; transition: width .25s; } .go:hover::after { width: 62px; }
 .contact a.mail { font-size: clamp(21px, 2.5vw, 32px); font-weight: 650; overflow-wrap: anywhere; text-underline-offset: 7px; text-decoration-thickness: 2px; }
-.contact address { font-style: normal; color: var(--muted); margin-top: 26px; }
 .privacy { background: #fff; border-top: 1px solid var(--line); min-height: 0; padding-block: 84px; }
 .privacy h2 { font-size: 32px; } .privacy .list { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 30px 44px; margin-top: 34px; }
 .privacy h3 { margin: 0 0 6px; font-size: 18px; } .privacy p { margin: 0; color: var(--muted); font-size: 16px; }
 footer { background: #fff; border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 15px; }
-#tail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; mix-blend-mode: multiply; }
-#ring { position: fixed; top: 0; left: 0; z-index: 20; pointer-events: none; opacity: 0; transition: opacity .2s; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 2px solid var(--text); border-radius: 50%; }
-#ring::after { content: ""; position: absolute; inset: 0; margin: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
-.round-cursor #ring { opacity: 1; } .round-cursor, .round-cursor * { cursor: none !important; }
-@media (min-width: 800px) and (max-width: 1300px) { .words, .hero .words { max-width: 42vw; } h1 { font-size: 4.4vw; } }
+@media (min-width: 800px) and (max-width: 1300px) { .hero .words { max-width: 46vw; } h1 { font-size: 4.4vw; } }
 @media (max-width: 799px) {
   header .in { gap: 18px; padding-block: 12px 26px; } header img { height: 46px; } header a:not(.button, .home) { display: none; }
-  section { align-items: flex-end; padding-block: 90px 56px; } .words p { font-size: 18px; margin-bottom: 20px; }
-  .right .words { margin-left: 0; }
+  section { padding-block: 84px 40px; min-height: 0; } .words p { font-size: 18px; margin-bottom: 20px; } .words, .hero .words { max-width: none; }
+  .beside, .shelf, .left .shelf { grid-template-columns: minmax(0, 1fr); gap: 22px; } .left .cards { order: 0; } .beside .stage { order: -1; height: 42svh; } .shelf .stage { height: 38svh; margin: 0; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .card .about { padding: 10px 12px 12px; } .card strong { font-size: 16px; }
 }
+.flat #scene { display: none; } .flat .stage { background: center / contain no-repeat; } .flat [data-model=camera] { background-image: url(products/camera-drone.webp); } .flat [data-model=fpv] { background-image: url(products/fpv-drone.webp); }
+.flat [data-model=batteries] { background-image: url(products/lipo-4s.webp); } .flat [data-model=parts] { background-image: url(products/motor.webp); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
-<!-- When the shop is online, change data-shop="soon" to data-shop="open". -->
-<body data-shop="soon">
+<body>
 <canvas id="scene" aria-hidden="true"></canvas>
-<canvas id="tail" aria-hidden="true"></canvas>
-<div id="ring" aria-hidden="true"></div>
 <header><div class="in">
   <a class="home" href="#top"><img src="logo.png" alt="Prahar Drones" width="720" height="628"></a>
   <a href="#drones">Products</a><a href="#contact">Contact</a><a class="button" href="https://shop.prahardrones.in/">Shop</a>
 </div></header>
 <main>
-  <section id="top" class="hero" data-pose="hero"><div class="in"><div class="words">
+  <section id="top" class="hero"><div class="in beside"><div class="words">
     <h1>The drone, and what keeps it flying</h1>
-    <p>Prahar Drones sells drones, batteries and parts from Yamunanagar, Haryana.</p>
-    <a class="button" href="https://shop.prahardrones.in/" data-soon="Shop opening soon: contact us">Go to the shop</a>
-  </div></div></section>
+    <p>Prahar Drones sells drones, batteries and parts.</p>
+    <a class="button" href="https://shop.prahardrones.in/">Go to the shop</a>
+  </div><div class="stage" data-model="camera"></div></div></section>
 
-  <!-- Product groups. The link is shop.prahardrones.in/?category= and the slug of the category in the admin panel. -->
-  <section id="drones" class="right" data-pose="drones"><div class="in"><div class="words">
-    <h2>Drones</h2><p>Complete and ready to fly.</p>
-    <a class="go" href="https://shop.prahardrones.in/?category=drones" data-soon="Ask us about drones">See the drones</a>
-  </div></div></section>
-  <section data-pose="batteries"><div class="in"><div class="words">
-    <h2>Batteries and cells</h2><p>Packs and single cells, including 18650 lithium-ion.</p>
-    <a class="go" href="https://shop.prahardrones.in/?category=batteries" data-soon="Ask us about batteries">See the batteries</a>
-  </div></div></section>
-  <section class="right" data-pose="parts"><div class="in"><div class="words">
-    <h2>Drone parts</h2><p>For building your own, or repairing the one you have.</p>
-    <a class="go" href="https://shop.prahardrones.in/?category=parts" data-soon="Ask us about parts">See the parts</a>
-  </div></div></section>
+  <!-- Product groups. data-category is the slug of the category in the admin panel: its six newest products replace these cards. -->
+  <section id="drones"><div class="in shelf">
+    <div class="words"><div class="stage" data-model="fpv"></div>
+      <h2>Drones</h2><p>Complete and ready to fly.</p><a class="go" href="https://shop.prahardrones.in/?category=drones">See all drones</a>
+    </div>
+    <ul class="cards" data-category="drones">
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/camera-drone.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Camera drones</strong><small>Steady video from the air</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/fpv-drone.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>FPV drones</strong><small>Fast, agile, flown through goggles</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/cinewhoop.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Cinewhoops</strong><small>Ducted, for flying close and indoors</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/long-range.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Long-range drones</strong><small>Bigger props for longer flights</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/hexacopter.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Hexacopters</strong><small>Six motors for heavier loads</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=drones"><span class="picture"><img src="products/micro-drone.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Micro drones</strong><small>Small, light and good to learn on</small></span></a></li>
+    </ul>
+  </div></section>
+  <section id="batteries" class="left"><div class="in shelf">
+    <div class="words"><div class="stage" data-model="batteries"></div>
+      <h2>Batteries and cells</h2><p>Packs and single cells, including 18650 lithium-ion.</p><a class="go" href="https://shop.prahardrones.in/?category=batteries">See all batteries</a>
+    </div>
+    <ul class="cards" data-category="batteries">
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/cell-18650.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>18650 cells</strong><small>Lithium-ion single cells</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/cell-21700.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>21700 cells</strong><small>Larger cells with more capacity</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/lipo-4s.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>4S LiPo packs</strong><small>Light packs with high discharge</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/lipo-6s.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>6S LiPo packs</strong><small>More voltage for stronger builds</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/li-ion-pack.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Li-ion packs</strong><small>Built from cells for long flights</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=batteries"><span class="picture"><img src="products/charger.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Chargers</strong><small>Balance charging for your packs</small></span></a></li>
+    </ul>
+  </div></section>
+  <section id="parts"><div class="in shelf">
+    <div class="words"><div class="stage" data-model="parts"></div>
+      <h2>Drone parts</h2><p>For building your own, or repairing the one you have.</p><a class="go" href="https://shop.prahardrones.in/?category=parts">See all parts</a>
+    </div>
+    <ul class="cards" data-category="parts">
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/motor.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Brushless motors</strong><small>For repairs and new builds</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/propeller.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Propellers</strong><small>Two and three blades</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/flight-controller.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Flight controllers</strong><small>The brain of your build</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/esc.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Speed controllers</strong><small>ESCs, single and 4-in-1</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/frame.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>Carbon frames</strong><small>Stiff, light and easy to rebuild</small></span></a></li>
+      <li><a class="card" href="https://shop.prahardrones.in/?category=parts"><span class="picture"><img src="products/fpv-camera.webp" alt="" width="640" height="480" loading="lazy"></span><span class="about"><strong>FPV cameras</strong><small>See what the drone sees</small></span></a></li>
+    </ul>
+  </div></section>
 
-  <section id="contact" class="contact" data-pose="contact"><div class="in"><div class="words">
+  <section id="contact" class="contact"><div class="in beside"><div class="words">
     <h2>Talk to us</h2><p>Questions about a product or an order? Write to us.</p>
     <a class="mail" href="mailto:prahardrones@gmail.com">prahardrones@gmail.com</a>
-    <address>Prahar Drones, Yamunanagar, Haryana 135001</address>
-  </div></div></section>
+  </div><div class="stage" data-model="camera"></div></div></section>
 
-  <section id="privacy" class="privacy" data-pose="end"><div class="in">
+  <section id="privacy" class="privacy"><div class="in">
     <h2>Privacy policy</h2>
     <div class="list">
       <div><h3>This page</h3><p>This page sets no cookies and does not track you.</p></div>
@@ -103,14 +134,9 @@ footer { background: #fff; border-top: 1px solid var(--line); padding: 24px 0; c
     </div>
   </div></section>
 </main>
-<footer><div class="in">Prahar Drones, Yamunanagar, Haryana. <a href="#privacy">Privacy policy</a></div></footer>
-<script>
-// Until the shop is online, its links lead to the contact details instead of an error page
-if (document.body.dataset.shop === 'soon') {
-  document.querySelectorAll('[data-soon]').forEach((el) => { el.textContent = el.dataset.soon; });
-  document.querySelectorAll('a[href^="https://shop."]').forEach((a) => { a.href = '#contact'; });
-}
-</script>
+<footer><div class="in">Prahar Drones. <a href="#privacy">Privacy policy</a></div></footer>
+<script src="products.js"></script>
+<script src="models.js"></script>
 <script src="scene.js"></script>
 </body>
 </html>

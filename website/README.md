@@ -3,7 +3,11 @@
 One page in plain HTML, CSS and JavaScript. It links to the shop at shop.prahardrones.in.
 
 - **See it:** open `public/index.html` in a browser.
-- **Put it online:** upload everything in `public/`. It needs no server, no database and no build step.
-- **Change words and products:** `public/index.html`. A product group links to `?category=` and the slug of the category in the admin panel.
-- **When the shop is online:** in `public/index.html`, change `data-shop="soon"` to `data-shop="open"`. Until then the shop links lead to the contact details.
-- **Change the line drawing or the cursor:** `public/scene.js`. The colours of the tail are `PINK` and `BLUE`.
+- **Put it online:** upload everything in `public/`. It needs no build step. For the live product cards the web server
+  passes two addresses on to the shop, see `../deploy/Caddyfile`.
+- **Change words:** `public/index.html`.
+- **Product cards:** each group shows the six newest products of its category in the shop, with picture and price. The category's slug
+  in the admin panel must be `drones`, `batteries` or `parts`. While a category has no products, or when the page is opened as a file,
+  the cards written in `index.html` are shown: kinds of products, without prices. Their pictures are in `public/products/`.
+- **Particles:** `public/scene.js` moves and lights them, `public/models.js` holds the 3D models they form. A section says which
+  model it wants with `<div class="stage" data-model="...">`.

@@ -31,6 +31,20 @@
 
 DOMAIN {
 	import safe
+	# The product cards: only the list of products and their pictures, without cookies. Also while the shop is closed.
+	@catalogue {
+		method GET HEAD
+		path /api/v1/products /api/v1/files/products/*
+	}
+	handle @catalogue {
+		reverse_proxy 127.0.0.1:4000 {
+			header_up -Cookie
+			header_down -Set-Cookie
+		}
+	}
+	handle /api/* {
+		respond 404
+	}
 	root * /var/www/front
 	file_server
 }
