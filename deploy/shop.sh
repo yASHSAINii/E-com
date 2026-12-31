@@ -41,8 +41,7 @@ web() { # the web server, the lock on the shop and the front page
     stop "the web server settings are wrong; the old ones are back"
   fi
   rm -rf "$old"
-  cp $APP/website/public/* /var/www/front/
-  [ "$1" != open ] || sed -i 's/<body data-shop="soon">/<body data-shop="open">/' /var/www/front/index.html
+  cp -r $APP/website/public/* /var/www/front/
   systemctl reload-or-restart caddy
 }
 

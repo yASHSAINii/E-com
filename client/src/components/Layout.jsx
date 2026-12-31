@@ -12,7 +12,7 @@ export function Layout() {
   return (
     <>
       <header>
-        <Link to="/" className="brand">My Shop</Link>
+        <Link to="/" className="brand">Prahar Drones</Link>
         <nav>
           <NavLink to="/cart">Cart ({units})</NavLink>
           {me && <><NavLink to="/orders">Orders</NavLink><NavLink to="/account">Account{unread > 0 && ` (${unread})`}</NavLink>
