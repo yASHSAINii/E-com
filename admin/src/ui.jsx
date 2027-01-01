@@ -127,7 +127,7 @@ const shown = (f, record) => { const v = record ? record[f.name] : f.value; retu
 /**
  * One form for new and existing records. With a record, only what was changed is sent, and an emptied field becomes null.
  * field: { name, label, type, required, options: [value | [value, label]], from: '/path' (a list to choose an id from), help, value (at first) }
- * More types: checkbox (true/false), flag (1/0).
+ * More types: checkbox (true/false), flag (1/0). Field: a component of its own, which renders an input with the props in `input`.
  */
 export function RecordForm({ fields, record, action, onSubmit, onDone, submit = 'Save', children }) {
   const [unchanged, setUnchanged] = useState(false);
@@ -170,6 +170,7 @@ function FormField({ f, record }) {
   if (f.from && from.isPending) return <p>Loading…</p>; // the choice cannot be set before the options exist
   const options = f.from ? from.data?.map((r) => [r.id, r.name ?? r[f.show]]) : f.options;
   const common = { name: f.name, required: f.required, defaultValue: initial };
+  if (f.Field) return <f.Field {...f} label={label} input={{ rows: f.rows ?? 4, maxLength: f.max, ...common }} />;
   return (
     <label className="field">
       <span>{label}{!f.required && <small> (optional)</small>}</span>
