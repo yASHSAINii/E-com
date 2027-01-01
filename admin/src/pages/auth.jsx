@@ -16,7 +16,8 @@ export function Login() {
   const verify = useSend((b) => api.post('/auth/verify', { ...b, challenge: step.challenge }));
   return (
     <main className="narrow">
-      <h1>Shop admin</h1>
+      <img className="logo" src="/logo.png" alt="Prahar Drones" width="720" height="628" />
+      <h1>Sign in</h1>
       {!step ? (
         <>
           <RecordForm key="password" action={password} submit="Continue" onDone={setStep} fields={[EMAIL, { name: 'password', type: 'password', required: true, input: { autoComplete: 'current-password' } }]} />
@@ -40,6 +41,7 @@ export function SetPassword() {
   const save = useSend((b) => (invited ? api.post('/auth/accept-invite', b) : publicPost('/auth/reset-password', b)));
   return (
     <main className="narrow">
+      <img className="logo" src="/logo.png" alt="Prahar Drones" width="720" height="628" />
       <h1>{invited ? 'Welcome! Choose a password' : 'Forgot your password?'}</h1>
       {!invited && !sent && <RecordForm key="ask" action={ask} submit="Send me a code" fields={[EMAIL]} onDone={() => setSent(true)} />}
       {(invited || sent) && <><p>{invited ? 'The code is in your invitation email.' : 'If this account exists, a code is on its way.'}</p>
