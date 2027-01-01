@@ -31,7 +31,7 @@ parcel, with the time of delivery (delivered). A return: *Approve* → *The good
 ## Files
 
 - `src/api.js`: the connection. `useGet(path)` reads, `useSend(fn)` changes something and then loads the screen again.
-- `src/ui.jsx`: tables, filters, windows and forms. `src/styles.css`: the look.
+- `src/ui.jsx`: tables, filters, windows and forms. `src/styles.css`: the look, with all colours at the top. `src/icons.jsx`: the icons.
 - `src/pages/lists.jsx`: the simple tables, each described in a few lines. `src/Layout.jsx`: the menu.
 
 ## Going live
