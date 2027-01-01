@@ -64,6 +64,9 @@ tbody tr:last-child td { border-bottom: 0; } tbody tr:hover { background: #f8fbf
 .ok { display: flex; align-items: center; gap: 8px; color: var(--accent-dark); font-weight: 550; }
 .box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: 10px 0; } .box.ours { background: var(--tint); border-color: #cfe3c4; }
 .thumb { height: 90px; border-radius: 8px; } figure { margin: 0; }
+.inline { display: block; max-width: 100%; max-height: 420px; border-radius: 10px; margin: 12px 0; }
+.choice { display: grid; justify-items: center; gap: 4px; padding: 6px; font-size: 13px; }
+.field .box { margin: 4px 0; min-width: 0; } .box > summary { cursor: pointer; font-weight: 550; }
 .error { color: #8a1c14; background: #fdf0ee; border: 1px solid #eec1bd; border-radius: 10px; padding: 10px 14px; margin: 10px 0; } .error ul { margin: 4px 0 0; padding-left: 18px; } header + .error { margin: 16px 28px 0; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; } pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; } .code { font-size: 20px; }
 dialog { border: 0; border-radius: 16px; box-shadow: 0 24px 70px -20px rgb(20 30 16 / .5); padding: 22px 26px; width: 640px; max-width: calc(100vw - 24px); max-height: 90vh; color: inherit; } dialog::backdrop { background: rgb(20 30 16 / .5); } dialog h2 { margin: 0; }

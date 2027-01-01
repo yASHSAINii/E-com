@@ -408,6 +408,7 @@ Saved changes in `client` and `admin` show in the browser at once. The server re
 | change a shop page | `client/src/pages/` |
 | change the name "My Shop" | `client/src/components/Layout.jsx` and `client/index.html` |
 | add products, prices, pictures | admin panel, Products |
+| put pictures inside a description | admin panel, Products, Edit, Insert picture |
 | change GST or delivery fees | admin panel, Settings |
 | change email texts | admin panel, Settings, Email templates: sign-in code, order confirmed, shipped, delivered, refunded |
 | set company name and GSTIN | admin panel, Settings, Company |

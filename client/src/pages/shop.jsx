@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { fileUrl } from '../api/client.js';
 import { useCart, useCategories, useCreateReview, useMe, useMyReviews, useProduct, useProductReviews, useProducts, useRemoveCartItem, useSetCartItem,
@@ -59,11 +59,10 @@ function ProductDetails({ p }) {
   const { data: cart } = useCart(), add = useSetCartItem();
   const v = p.variants.find((x) => x.id === variantId);
   const inCart = cart?.items.find((i) => i.variant_id === variantId)?.qty ?? 0;
-  const image = p.images.find((i) => i.variant_id === variantId) ?? p.images[0];
   return (
     <>
       <div className="split">
-        <Picture path={image?.file_path} alt={image?.alt_text ?? p.name} />
+        <Gallery key={variantId} images={p.images} first={p.images.findIndex((i) => i.variant_id === variantId)} name={p.name} />
         <div>
           <h1>{p.name}</h1>
           {p.rating && <p>★ {p.rating} ({p.review_count})</p>}
@@ -86,13 +85,39 @@ function ProductDetails({ p }) {
               <ErrorBox error={add.error} />
             </>
           )}
-          <p className="pre">{p.description}</p>
         </div>
       </div>
+      {p.description && <section className="description"><h2>Description</h2><Description text={p.description} images={p.images} /></section>}
       {p.related.length > 0 && <><h2>You may also like</h2><ul>{p.related.map((r) => <li key={r.id}><Link to={`/products/${r.slug}`}>{r.name}</Link> <Money value={r.price_from} /></li>)}</ul></>}
       <Reviews productId={p.id} />
     </>
   );
+}
+
+/** One big picture and the others to choose from. A click on the big one opens it in full. */
+function Gallery({ images, first, name }) {
+  const [at, setAt] = useState(Math.max(first, 0)), full = useRef();
+  const image = images[at] ?? images[0]; // a picture can be deleted while the page is open
+  if (!image) return <Picture alt={name} />;
+  const alt = image.alt_text ?? name;
+  return (
+    <div>
+      <button type="button" className="zoom" aria-label="Enlarge the picture" onClick={() => full.current.showModal()}><Picture path={image.file_path} alt={alt} /></button>
+      {images.length > 1 && <div className="thumbs">{images.map((i, n) => (
+        <button type="button" key={i.id} aria-label={`Picture ${n + 1} of ${images.length}`} aria-current={i === image} onClick={() => setAt(n)}><img src={fileUrl(i.file_path)} alt="" loading="lazy" /></button>
+      ))}</div>}
+      <dialog ref={full} className="full" aria-label={alt} onClick={() => full.current.close()}><button type="button" aria-label="Close">✕</button><img src={fileUrl(image.file_path)} alt={alt} loading="lazy" /></dialog>
+    </div>
+  );
+}
+
+/** Plain text in which "[picture 12]" stands for the product's picture 12. Written in admin/src/pages/products.jsx. */
+function Description({ text, images }) {
+  return text.split(/\s*\[picture (\d+)\]\s*/i).map((part, i) => {
+    if (i % 2 === 0) return part && <p key={i} className="pre">{part}</p>;
+    const image = images.find((x) => x.id === Number(part)); // none: it was deleted
+    return image && <img key={i} src={fileUrl(image.file_path)} alt={image.alt_text ?? ''} loading="lazy" />;
+  });
 }
 
 function WishlistButton({ productId }) {
