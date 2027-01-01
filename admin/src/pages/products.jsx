@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { api, fileUrl, upload, useCan, useGet, useSend } from '../api.js';
-import { Badge, Do, ErrorBox, Facts, FileButton, ListPage, Loaded, Modal, Money, NameOf, OnOff, Pager, Picker, RecordForm, Table, UserLink, When, words } from '../ui.jsx';
+import { Badge, Do, ErrorBox, Facts, FileButton, ListPage, Loaded, Modal, Money, NameOf, OnOff, Pager, Picker, PICTURE_TYPES, RecordForm, Table, UserLink, When, words } from '../ui.jsx';
 
 export const slugOf = (name) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const PRODUCT = [
@@ -11,8 +11,6 @@ const PRODUCT = [
   { name: 'meta_title', label: 'Title for search engines', max: 255 }, { name: 'meta_description', label: 'Description for search engines', type: 'textarea', rows: 2, max: 500 },
   { name: 'status', label: 'Visible in the shop', type: 'flag' },
 ];
-const PICTURE_TYPES = 'image/jpeg,image/png,image/webp';
-
 // ---- The description: plain text in which a line "[picture 12]" stands for the product's picture 12 ----
 const pictureIds = (text) => [...(text ?? '').matchAll(/\[picture (\d+)\]/gi)].map((m) => Number(m[1]));
 /** The same as in the shop: client/src/pages/shop.jsx */
@@ -61,18 +59,27 @@ export function Products() {
     columns={[['Product', (p) => <Link to={`/products/${p.id}`}>{p.name}</Link>], ['Category', 'category'], ['Variants', 'variants', 'num'], ['In stock', 'stock', 'num'], ['Price from', (p) => <Money value={p.price_from} />, 'num'], ['Status', (p) => <OnOff value={p.status} />]]} />;
 }
 export function NewProduct() {
-  const navigate = useNavigate(), save = useSend((b) => api.post('/products', b)), names = VARIANT.map((f) => f.name);
+  const navigate = useNavigate(), names = VARIANT.map((f) => f.name);
   // The variant's own name would collide with the product's
   const first = VARIANT.map((f) => ({ ...f, name: `v_${f.name}`, label: f.label ?? words(f.name) }));
+  const pictures = [{ name: 'main_picture', type: 'pictures', help: 'Shown on the product card and large on the product page. JPG, PNG or WebP, up to 10 MB.' },
+    { name: 'more_pictures', type: 'pictures', many: true, help: 'The small ones below it. You can choose several at once.' }];
+  const save = useSend(async ({ files, ...b }) => {
+    const p = await api.post('/products', b), failed = [];
+    for (const [i, file] of files.entries()) { // one by one, so they keep their order
+      await upload(`/products/${p.id}/images`, file, { alt_text: p.name, sort_order: String(i) }).catch((err) => failed.push(`${file.name}: ${err.message}`));
+    }
+    return { id: p.id, failed };
+  });
   return (
     <>
       <h1>New product</h1>
-      <RecordForm fields={[...PRODUCT, ...first]} action={save} submit="Create" onSubmit={(b) => {
+      <RecordForm fields={[PRODUCT[0], ...pictures, ...PRODUCT.slice(1), ...first]} action={save} submit="Create" onSubmit={({ main_picture = [], more_pictures = [], ...b }) => {
         const variant = Object.fromEntries(names.filter((n) => `v_${n}` in b).map((n) => [n, b[`v_${n}`]]));
         const product = Object.fromEntries(Object.entries(b).filter(([k]) => !k.startsWith('v_')));
-        save.mutate({ slug: slugOf(b.name), ...product, variants: [variant] }, { onSuccess: (p) => navigate(`/products/${p.id}`) });
+        save.mutate({ slug: slugOf(b.name), ...product, variants: [variant], files: [...main_picture, ...more_pictures] }, { onSuccess: ({ id, failed }) => navigate(`/products/${id}`, { state: { failed } }) });
       }} />
-      <p className="muted">Next you can add pictures (also inside the description), more variants and the opening stock.</p>
+      <p className="muted">Next you can put pictures inside the description, and add more variants and the opening stock.</p>
     </>
   );
 }
@@ -82,7 +89,7 @@ export function Product() {
   return <Loaded query={useGet(`/products/${id}`)}>{(p) => <ProductDetails p={p} />}</Loaded>;
 }
 function ProductDetails({ p }) {
-  const can = useCan(), write = can('content') && !p.deleted_at, finance = can('finance'), navigate = useNavigate();
+  const can = useCan(), write = can('content') && !p.deleted_at, finance = can('finance'), navigate = useNavigate(), failed = useLocation().state?.failed;
   const [open, setOpen] = useState(null), close = () => setOpen(null);
   const save = useSend((b) => api.patch(`/products/${p.id}`, b)), remove = useSend(() => api.delete(`/products/${p.id}`)), dropVariant = useSend((id) => api.delete(`/variants/${id}`));
   const [forVariant, setForVariant] = useState('');
@@ -92,6 +99,7 @@ function ProductDetails({ p }) {
     <>
       <div className="head"><h1>{p.name} {p.deleted_at ? <Badge>discontinued</Badge> : <OnOff value={p.status} />}</h1>
         {write && <div className="row"><button onClick={() => setOpen({ product: true })}>Edit</button><Do action={remove} ask={`Discontinue ${p.name}? It disappears from the shop for good.`} onDone={() => navigate('/products')}>Discontinue</Do></div>}</div>
+      {failed?.length > 0 && <div className="error" role="alert">The product was created, but these pictures could not be added: <ul>{failed.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       <ErrorBox error={remove.error ?? dropVariant.error ?? dropImage.error} />
       <Facts items={[['Category', <NameOf key="c" path="/categories" id={p.category_id} />], ['Web address', p.slug], ['HSN code', p.hsn_code], ['Tax class', p.tax_class]]} />
       <Description text={p.description} images={p.images} />

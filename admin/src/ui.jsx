@@ -127,7 +127,7 @@ const shown = (f, record) => { const v = record ? record[f.name] : f.value; retu
 /**
  * One form for new and existing records. With a record, only what was changed is sent, and an emptied field becomes null.
  * field: { name, label, type, required, options: [value | [value, label]], from: '/path' (a list to choose an id from), help, value (at first) }
- * More types: checkbox (true/false), flag (1/0). Field: a component of its own, which renders an input with the props in `input`.
+ * More types: checkbox (true/false), flag (1/0), pictures (a list of files; many: more than one). Field: a component of its own, which renders an input with the props in `input`.
  */
 export function RecordForm({ fields, record, action, onSubmit, onDone, submit = 'Save', children }) {
   const [unchanged, setUnchanged] = useState(false);
@@ -141,6 +141,7 @@ export function RecordForm({ fields, record, action, onSubmit, onDone, submit = 
         if (!record || v !== record[f.name]) data[f.name] = v;
         continue;
       }
+      if (f.type === 'pictures') { if (el.files.length) data[f.name] = [...el.files]; continue; }
       const s = f.type === 'password' ? el.value : el.value.trim();
       if (s === (record ? shown(f, record) : '')) continue;
       data[f.name] = s === '' ? typeOf(f).empty ?? null : f.from || f.number ? Number(s) : typeOf(f).send(s);
@@ -167,6 +168,7 @@ function FormField({ f, record }) {
     const on = record ? !!record[f.name] : !!(f.value ?? f.type === 'flag');
     return <label className="check"><input type="checkbox" name={f.name} defaultChecked={on} /> {label}</label>;
   }
+  if (f.type === 'pictures') return <PicturesField f={f} label={label} />;
   if (f.from && from.isPending) return <p>Loading…</p>; // the choice cannot be set before the options exist
   const options = f.from ? from.data?.map((r) => [r.id, r.name ?? r[f.show]]) : f.options;
   const common = { name: f.name, required: f.required, defaultValue: initial };
@@ -179,6 +181,20 @@ function FormField({ f, record }) {
         : <input {...typeOf(f).input} maxLength={f.max} minLength={f.min} {...f.input} {...common} />}
       {f.help && <small>{f.help}</small>}
       <ErrorBox error={from.error} />
+    </label>
+  );
+}
+
+export const PICTURE_TYPES = 'image/jpeg,image/png,image/webp';
+function PicturesField({ f, label }) {
+  const [urls, setUrls] = useState([]);
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  return (
+    <label className="field">
+      <span>{label}<small> (optional)</small></span>
+      <input type="file" name={f.name} accept={PICTURE_TYPES} multiple={f.many} onChange={(e) => setUrls([...e.target.files].map((x) => URL.createObjectURL(x)))} />
+      {f.help && <small>{f.help}</small>}
+      {urls.length > 0 && <span className="row">{urls.map((u) => <img key={u} className="thumb" src={u} alt="" />)}</span>}
     </label>
   );
 }
